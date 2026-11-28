@@ -9,6 +9,7 @@ from . import __version__
 from .files import publish_new, read_input
 from .inputs import InputError
 from .report import build_report, encode_report
+from .text_report import encode_text_report
 
 
 def _write_stdout(payload: bytes) -> None:
@@ -39,11 +40,22 @@ def main(argv: list[str] | None = None) -> int:
         "input", type=Path, help="UTF-8 JSON input file (at most 64 KiB)"
     )
     comparison.add_argument(
-        "--output", type=Path, help="New-only JSON report file; defaults to stdout"
+        "--output", type=Path, help="New-only report file; defaults to stdout"
+    )
+    comparison.add_argument(
+        "--format",
+        choices=("json", "text"),
+        default="json",
+        help="Report format (default: json)",
     )
     arguments = parser.parse_args(argv)
     try:
-        payload = encode_report(build_report(read_input(arguments.input)))
+        report = build_report(read_input(arguments.input))
+        payload = (
+            encode_text_report(report)
+            if arguments.format == "text"
+            else encode_report(report)
+        )
         if arguments.output is not None:
             publish_new(arguments.output, payload)
         else:

@@ -51,6 +51,49 @@ with tempfile.TemporaryDirectory() as directory:
         timeout=10,
     )
     assert module.stdout == report_path.read_bytes()
+    explicit_json = subprocess.run(
+        [command, "compare", str(source), "--format", "json"],
+        cwd=parent,
+        env=environment,
+        capture_output=True,
+        check=True,
+        timeout=10,
+    )
+    assert explicit_json.stdout == module.stdout
+    review_path = parent / "review.txt"
+    subprocess.run(
+        [command, "compare", str(source), "--format", "text", "--output", str(review_path)],
+        cwd=parent,
+        env=environment,
+        check=True,
+        timeout=10,
+    )
+    text_module = subprocess.run(
+        [sys.executable, "-I", "-m", "circular_economy_lab", "compare", str(source),
+         "--format", "text"],
+        cwd=parent,
+        env=environment,
+        capture_output=True,
+        check=True,
+        timeout=10,
+    )
+    assert text_module.stdout == review_path.read_bytes()
+    review = text_module.stdout.decode("ascii")
+    assert json.loads(review.splitlines()[-1]).encode("utf-8") == original
+    assert 'Data kind: "hypothetical"' in review
+    assert 'Total cost: exact=150; rounded=150.000000; unit="USD"' in review
+    assert 'Delta total emissions: exact=-20; rounded=-20.000000; unit="kg CO2e"' in review
+    text_refusal = subprocess.run(
+        [command, "compare", str(source), "--format", "text", "--output", str(review_path)],
+        cwd=parent,
+        env=environment,
+        capture_output=True,
+        check=False,
+        timeout=10,
+    )
+    assert text_refusal.returncode == 1
+    assert review_path.read_bytes() == text_module.stdout
+    assert source.read_bytes() == original
     refusal = subprocess.run(
         [command, "compare", str(source), "--output", str(report_path)],
         cwd=parent,
@@ -62,5 +105,5 @@ with tempfile.TemporaryDirectory() as directory:
     assert refusal.returncode == 1
     assert report_path.read_bytes() == module.stdout
 print(
-    "Installed CLI: exact comparison, preserved input, deterministic output, overwrite refusal passed."
+    "Installed CLI: JSON/text agreement, exact comparison, source recovery, deterministic output, overwrite refusal passed."
 )

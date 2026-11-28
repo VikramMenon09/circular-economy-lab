@@ -5,6 +5,7 @@
 - `inputs.py` bounds the file payload, JSON syntax and complete schema, then creates immutable validated scenario values. It rejects duplicate and unknown fields, booleans used as integers, unsupported numeric syntax and excessive work counts.
 - `model.py` contains exact `Fraction` accounting and report-quantity formatting. Its `Scenario` values are internal validated model inputs; external callers should use `parse_input` or `build_report`, rather than constructing unchecked dataclasses.
 - `report.py` combines results, explanatory notes, source bytes and their hash. It serializes deterministic ASCII-safe JSON.
+- `text_report.py` renders that same in-memory report as a plain-text review view. It does not recalculate the model or read a report from an untrusted file. Use the normal comparison entry point to construct the validated report first.
 - `files.py` reads a bounded regular file and publishes a new complete report. It has no model logic.
 - `cli.py` connects the normal command to parsing, calculation, serialization and publication. Package versioning has one source in `__init__.py`.
 
@@ -12,7 +13,7 @@ No network, database, telemetry or runtime third-party packages are involved. Se
 
 ## Publication contract
 
-For `--output`, the complete JSON is calculated in memory before staging. A temporary file is created in the destination's parent, written and fsynced, then linked to the requested path with an exclusive `os.link` operation. That commit fails if any directory entry already exists at the destination, even if another writer creates it after the initial existence check. Staging and final paths are on the same filesystem. The temporary name is removed after ordinary success or failure.
+For `--output`, the complete JSON or text report is calculated in memory before staging. Both formats use the same publication path: a temporary file is created in the destination's parent, written and fsynced, then linked to the requested path with an exclusive `os.link` operation. That commit fails if any directory entry already exists at the destination, even if another writer creates it after the initial existence check. Staging and final paths are on the same filesystem. The temporary name is removed after ordinary success or failure.
 
 Reports retain the temporary file's private permissions: on POSIX the mode is 0600 (owner read/write), or stricter if the process umask removes owner permissions. The tool does not grant group or other access automatically. Choose any later sharing permissions explicitly, remembering that the report embeds the original input.
 
@@ -24,9 +25,9 @@ If a stdout consumer closes early, the output device fails (for example, a full 
 
 ## Checks
 
-Run `python3 -m unittest discover -s tests -v`. Meaningful cases include independently calculated totals, nondivisible demand, unused capacity, repeating ratios, zero and tiny factors, replenishment reversing an earlier advantage, strict schema/resource limits, source hash recovery, actual CLI execution, existing destination and source alias preservation, a competing writer, and injected staging/link failures.
+Run `python3 -m unittest discover -s tests -v`. Meaningful cases include independently calculated totals, nondivisible demand, unused capacity, repeating ratios, zero and tiny factors, replenishment reversing an earlier advantage, strict schema/resource limits, source hash recovery, actual CLI execution, existing destination and source alias preservation, a competing writer, and injected staging/link failures. Text-report checks also cover scenario order, quantity labels and units, literal metadata recovery, original-input replay, and agreement with JSON.
 
-`scripts/check_installed.py` is run with `python -I` after building and installing a wheel. It checks the package is imported outside the checkout, exercises both the installed console command and module entry point from a temporary directory, and verifies deterministic output and overwrite refusal. CI is configured for Python 3.11/3.13 on Linux and 3.13 on macOS. Local execution does not establish that a remote CI run passed.
+`scripts/check_installed.py` is run with `python -I` after building and installing a wheel. It checks the package is imported outside the checkout and exercises both the installed console command and module entry point from a temporary directory. It verifies default/explicit JSON agreement, text quantities and original-input recovery, deterministic output, and overwrite refusal for both formats. CI is configured for Python 3.11/3.13 on Linux and 3.13 on macOS. Local execution does not establish that a remote CI run passed.
 
 GitHub Actions use immutable official action revisions, following the sibling EcoEvidence workflow. Refresh a pin only after verifying the upstream revision and completing the same checks. These pins do not lock every transitive build or runner dependency.
 
