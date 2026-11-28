@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "name": "Hypothetical reusable container procurement",
+  "currency": "USD",
+  "service_uses": 1000,
+  "lifespans": [25, 100],
+  "reusable": {
+    "acquisition_cost": "10",
+    "embodied_kg_co2e": "2",
+    "wash_cost_per_use": "0.05",
+    "wash_kg_co2e_per_use": "0.01"
+  },
+  "single_use": {
+    "acquisition_cost": "0.15",
+    "embodied_kg_co2e": "0.05"
+  },
+  "system_boundary": "Hypothetical equivalent service. Acquisition cost and embodied GHG per purchased container, plus one reusable wash per service. No transport, storage, loss, return logistics or end-of-life. No credit for unused capacity.",
+  "provenance": {
+    "kind": "hypothetical",
+    "description": "All factors are invented arithmetic examples, not observations, supplier quotes, or values from the context references.",
+    "sources": []
+  }
+}
