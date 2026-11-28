@@ -19,7 +19,7 @@ Factor strings may be `"0"`, `"0.05"` or `"10.000"`. A leading plus/minus sign, 
 
 The model applies every listed lifespan to the same remaining assumptions. It does not fetch citations, verify a supplier claim, infer washing energy, convert currencies, or add a dynamic return-rate model.
 
-## Report schema version 1
+## JSON report schema version 1
 
 The report contains the input name, service count, currency, declared boundary and provenance; tool/version information; original UTF-8 input JSON and SHA-256; a numeric-format explanation; model interpretation notes; single-use results; and the reusable sensitivity list in declared order.
 
@@ -29,7 +29,9 @@ The original input can be reconstructed as `report["input"]["original_json"].enc
 
 ## Command behavior
 
-`circular-economy-lab compare INPUT` prints the complete JSON report to stdout. `--output NEW.json` writes it as a new file, with no stdout report. The parent directory must exist. Existing files, directories and symlinks are rejected, including hard-link or symbolic-link aliases of the input. There is no overwrite flag.
+`circular-economy-lab compare INPUT` prints the complete JSON report to stdout. `--format json` selects the same bytes explicitly. `--format text` selects the [plain-text review report](REPORTS.md), using the same modeled quantities, source hash and original input. The JSON schema and calculation are unchanged.
+
+`--output NEW.json` or `--format text --output NEW.txt` saves the selected format as a new file, with no stdout report. The parent directory must exist. Format is selected by the flag, not inferred from the filename. Existing files, directories and symlinks are rejected, including hard-link or symbolic-link aliases of the input. There is no overwrite flag.
 
 Saved reports default to private owner-only permissions: POSIX mode 0600, subject to a stricter process umask. The tool does not automatically grant group or other access. Original inputs are embedded in reports, so sharing a report also shares those inputs.
 

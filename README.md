@@ -11,10 +11,11 @@ Python 3.11 or newer is required. There are no runtime dependencies or network r
 ```sh
 python3 -m circular_economy_lab compare examples/hypothetical-packaging.json
 python3 -m circular_economy_lab compare examples/hypothetical-packaging.json --output comparison-report.json
+python3 -m circular_economy_lab compare examples/hypothetical-packaging.json --format text --output comparison-review.txt
 python3 -m unittest discover -s tests -v
 ```
 
-The first command prints deterministic JSON. The second creates a new report and refuses an existing destination, including a symlink or an alias of the input. Choose another filename for subsequent reports. The input is never modified by the program.
+The first command prints deterministic JSON. The next two save a JSON report and a plain-text review report. Both refuse an existing destination, including a symlink or an alias of the input. Choose another filename for subsequent reports. The input is never modified by the program. JSON remains the default; `--format json` selects it explicitly.
 
 To use the installed console command in a virtual environment:
 
@@ -50,9 +51,11 @@ Copy [the example](examples/hypothetical-packaging.json), then supply comparable
 
 See the [input and report contract](docs/INPUTS.md), [formulas and model limits](docs/MODEL.md), and [engineering notes](docs/ENGINEERING.md).
 
-## Reproduce a report
+## Review and reproduce a report
 
-Every report includes the tool version, original UTF-8 input text, its SHA-256 hash, and exact rational values. The `exact` field is authoritative: `"2/3"` remains exact even when `decimal` is `"0.666667"`. Decimal fields round half to even to six fractional digits, so small nonzero values can appear as zero there. Input formatting and provenance are preserved; no timestamps or absolute source paths change the report between identical runs of this version.
+Version 0.2.0 adds `--format text`: a readable comparison table followed by exact quantities, assumptions, units, provenance and the original input. It uses the same calculation as JSON. The table's six-place decimals are a convenient summary; the detailed exact fractions remain authoritative, including when a tiny nonzero quantity displays as zero. See the [review-report guide](docs/REPORTS.md) for the format and input recovery.
+
+Both report formats include the tool version, original UTF-8 input text, its SHA-256 hash, and exact rational values. In JSON, the `exact` field is authoritative: `"2/3"` remains exact even when `decimal` is `"0.666667"`; text reports label the same exact and rounded values. Decimal fields round half to even to six fractional digits, so small nonzero values can appear as zero there. Input formatting and provenance are preserved; no timestamps or absolute source paths change the report between identical runs of this version.
 
 The safe `--output` option requires an existing parent directory and a filesystem supporting hard links. It writes a complete temporary file, then publishes it only if the destination does not exist. A validation or pre-publication failure leaves no final report. Shell redirection is outside that guarantee: `> input.json` would truncate the source before this program starts.
 
