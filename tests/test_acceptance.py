@@ -246,25 +246,28 @@ class IndependentAcceptanceTests(unittest.TestCase):
                     self.assertEqual(list(parent.glob(".circular-economy-*.tmp")), [])
 
     def test_closed_stdout_pipe_exits_cleanly_without_shutdown_reflush(self):
-        with subprocess.Popen(
-            [
-                sys.executable,
-                "-m",
-                "circular_economy_lab",
-                "compare",
-                str(ROOT / "examples/hypothetical-packaging.json"),
-            ],
-            cwd=ROOT,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        ) as process:
-            process.stdout.close()
-            process.stdout = None
-            _, error = process.communicate(timeout=10)
-            self.assertEqual(process.returncode, 1, error)
-            self.assertIn(b"circular-economy-lab: error:", error)
-            self.assertNotIn(b"Exception ignored", error)
-            self.assertNotIn(b"Traceback", error)
+        read_descriptor, write_descriptor = os.pipe()
+        os.close(read_descriptor)
+        try:
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "circular_economy_lab",
+                    "compare",
+                    str(ROOT / "examples/hypothetical-packaging.json"),
+                ],
+                cwd=ROOT,
+                stdout=write_descriptor,
+                stderr=subprocess.PIPE,
+                timeout=10,
+            )
+        finally:
+            os.close(write_descriptor)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(b"circular-economy-lab: error:", result.stderr)
+        self.assertNotIn(b"Exception ignored", result.stderr)
+        self.assertNotIn(b"Traceback", result.stderr)
 
 
 if __name__ == "__main__":

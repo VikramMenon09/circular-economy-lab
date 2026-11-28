@@ -2,6 +2,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import tempfile
@@ -53,6 +54,13 @@ class ReportAndFileTests(unittest.TestCase):
                 publish_new(target, b"replacement")
             self.assertEqual(target.read_bytes(), b'{"complete": true}\n')
             self.assertEqual(list(parent.glob(".circular-economy-*.tmp")), [])
+
+    @unittest.skipUnless(os.name == "posix", "POSIX permission bits")
+    def test_published_report_does_not_grant_group_or_other_access(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "private-report.json"
+            publish_new(target, b'{"private": true}\n')
+            self.assertEqual(stat.S_IMODE(target.stat().st_mode) & 0o077, 0)
 
     def test_existing_symlinks_and_source_hardlink_aliases_are_never_overwritten(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -157,6 +165,78 @@ class CommandTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertEqual(source.read_bytes(), RAW)
             self.assertEqual(result.stdout, b"")
+
+    @unittest.skipUnless(hasattr(os, "openpty"), "Requires a POSIX pseudo-terminal")
+    def test_hung_up_terminal_exits_cleanly_after_generic_output_error(self):
+        master, slave = os.openpty()
+        os.close(master)
+        try:
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "circular_economy_lab",
+                    "compare",
+                    str(ROOT / "examples/hypothetical-packaging.json"),
+                ],
+                cwd=ROOT,
+                stdout=slave,
+                stderr=subprocess.PIPE,
+                timeout=10,
+            )
+        finally:
+            os.close(slave)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(b"circular-economy-lab: error:", result.stderr)
+        self.assertNotIn(b"Exception ignored", result.stderr)
+        self.assertNotIn(b"Traceback", result.stderr)
+
+    @unittest.skipUnless(Path("/dev/full").exists(), "Requires /dev/full")
+    def test_full_output_device_exits_cleanly_without_shutdown_reflush(self):
+        with open("/dev/full", "wb") as full:
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "circular_economy_lab",
+                    "compare",
+                    str(ROOT / "examples/hypothetical-packaging.json"),
+                ],
+                cwd=ROOT,
+                stdout=full,
+                stderr=subprocess.PIPE,
+                timeout=10,
+            )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(b"circular-economy-lab: error:", result.stderr)
+        self.assertNotIn(b"Exception ignored", result.stderr)
+        self.assertNotIn(b"Traceback", result.stderr)
+
+    @unittest.skipUnless(
+        os.name == "posix", "Requires a closed POSIX stdout descriptor"
+    )
+    def test_stdout_closed_before_python_startup_reports_a_clean_error(self):
+        launcher = (
+            "import os, sys; os.close(1); "
+            "os.execv(sys.executable, [sys.executable, '-m', "
+            "'circular_economy_lab', 'compare', sys.argv[1]])"
+        )
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                launcher,
+                str(ROOT / "examples/hypothetical-packaging.json"),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            timeout=10,
+        )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stdout, b"")
+        self.assertIn(b"Standard output is closed", result.stderr)
+        self.assertNotIn(b"Exception ignored", result.stderr)
+        self.assertNotIn(b"Traceback", result.stderr)
 
 
 if __name__ == "__main__":

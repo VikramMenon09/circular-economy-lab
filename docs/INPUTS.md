@@ -31,4 +31,6 @@ The original input can be reconstructed as `report["input"]["original_json"].enc
 
 `circular-economy-lab compare INPUT` prints the complete JSON report to stdout. `--output NEW.json` writes it as a new file, with no stdout report. The parent directory must exist. Existing files, directories and symlinks are rejected, including hard-link or symbolic-link aliases of the input. There is no overwrite flag.
 
+Saved reports default to private owner-only permissions: POSIX mode 0600, subject to a stricter process umask. The tool does not automatically grant group or other access. Original inputs are embedded in reports, so sharing a report also shares those inputs.
+
 Successful comparisons return exit status 0. Input or filesystem errors return 1 with a concise message on stderr. Argument syntax errors use argparse's exit status 2. Validation completes before any output staging begins. The program never opens the input for writing.

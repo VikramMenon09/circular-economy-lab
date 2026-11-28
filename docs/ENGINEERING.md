@@ -14,11 +14,13 @@ No network, database, telemetry or runtime third-party packages are involved. Se
 
 For `--output`, the complete JSON is calculated in memory before staging. A temporary file is created in the destination's parent, written and fsynced, then linked to the requested path with an exclusive `os.link` operation. That commit fails if any directory entry already exists at the destination, even if another writer creates it after the initial existence check. Staging and final paths are on the same filesystem. The temporary name is removed after ordinary success or failure.
 
+Reports retain the temporary file's private permissions: on POSIX the mode is 0600 (owner read/write), or stricter if the process umask removes owner permissions. The tool does not grant group or other access automatically. Choose any later sharing permissions explicitly, remembering that the report embeds the original input.
+
 Filesystems without hard-link support fail instead of silently falling back to a non-atomic copy. This preserves the no-overwrite and no-partial-final-file contract. Existing destinations and input aliases remain untouched. There is no guarantee of survival across power loss, nor protection from another privileged local process editing a completed file. An abrupt process termination can leave a hidden temporary file; ordinary handled errors clean it up. Stdout is a normal stream, not a transactional file destination, and the tool cannot prevent a shell from truncating a redirect target before launch.
 
 Inputs are read once as a bounded byte snapshot and hashed from the bytes used for calculation. The hash identifies that snapshot, not an external writer's later file state. Nonblocking input open where supported and a regular-file check reject FIFO/device inputs.
 
-If a stdout consumer closes early, the command returns status 1 with its normal concise error. It redirects the failed stdout descriptor before interpreter shutdown so a second flush does not produce an extra exception or change the exit status. This follows the standard-library guidance for [closed output pipes](https://docs.python.org/3/library/signal.html#note-on-sigpipe).
+If a stdout consumer closes early, the output device fails (for example, a full device or disconnected terminal), or stdout was closed before Python started, the command returns status 1 with its normal concise error. After a write/flush error it redirects the failed stdout descriptor before interpreter shutdown so a second flush does not produce an extra exception or change the exit status. A missing startup stdout is detected before writing. This extends the standard-library guidance for [closed output pipes](https://docs.python.org/3/library/signal.html#note-on-sigpipe) to other output write errors.
 
 ## Checks
 

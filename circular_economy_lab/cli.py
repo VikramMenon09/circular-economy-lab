@@ -12,11 +12,13 @@ from .report import build_report, encode_report
 
 
 def _write_stdout(payload: bytes) -> None:
+    if sys.stdout is None:
+        raise OSError("Standard output is closed")
     try:
         # Emit encoded bytes directly: text streams can translate newlines.
         sys.stdout.buffer.write(payload)
         sys.stdout.buffer.flush()
-    except BrokenPipeError:
+    except OSError:
         # Avoid a second failed flush during interpreter shutdown (exit 120).
         with open(os.devnull, "wb") as sink:
             os.dup2(sink.fileno(), sys.stdout.fileno())
