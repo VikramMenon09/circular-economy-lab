@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.DS_Store
+.env
+.env.*
+!.env.example
+comparison-report.json
+installed-report.json

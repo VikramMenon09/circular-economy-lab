@@ -1,0 +1,65 @@
+# Circular Economy Lab
+
+Compare reusable and single-use packaging procurement cost and modeled greenhouse-gas emissions over a declared number of equivalent service uses. Run several reusable lifespan assumptions together to see how purchasing whole replacement containers changes the result.
+
+This is a small, transparent accounting tool. It is not a certified life-cycle assessment, an observed emissions-factor database, a fleet-sizing model, or a universal product recommendation. The included example is entirely hypothetical.
+
+## Run the example
+
+Python 3.11 or newer is required. There are no runtime dependencies or network requests.
+
+```sh
+python3 -m circular_economy_lab compare examples/hypothetical-packaging.json
+python3 -m circular_economy_lab compare examples/hypothetical-packaging.json --output comparison-report.json
+python3 -m unittest discover -s tests -v
+```
+
+The first command prints deterministic JSON. The second creates a new report and refuses an existing destination, including a symlink or an alias of the input. Choose another filename for subsequent reports. The input is never modified by the program.
+
+To use the installed console command in a virtual environment:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+circular-economy-lab compare examples/hypothetical-packaging.json --output installed-report.json
+```
+
+Building the package uses setuptools; the installed tool uses only the Python standard library.
+
+## What the example shows
+
+For 1,000 equivalent services, the invented single-use factors are USD 0.15 and 0.05 kg CO₂e per container. The reusable factors are USD 10 and 2 kg CO₂e per container, plus USD 0.05 and 0.01 kg CO₂e for a wash on every service use.
+
+| Case | Containers purchased | Modeled cost (USD) | Modeled emissions (kg CO₂e) |
+| --- | ---: | ---: | ---: |
+| Single-use | 1,000 | 150 | 50 |
+| Reusable, 25 uses per container | 40 | 450 | 90 |
+| Reusable, 100 uses per container | 10 | 150 | 30 |
+
+These numbers illustrate sensitivity, not measured performance. The report also gives per-service quantities, reusable cost/emissions components, reusable-minus-single-use differences, and unused reusable service capacity. A negative difference means a lower modeled result at the declared demand only.
+
+## Supply your assumptions
+
+Copy [the example](examples/hypothetical-packaging.json), then supply comparable service definitions and factors. A reusable lifespan includes its first service use. The model assumes containers are used sequentially to their stated life, so `ceil(service_uses / lifespan)` gives minimum purchases, not the inventory needed for simultaneous demand or washing turnaround.
+
+- Counts are JSON integers. Decimal factors are quoted, nonnegative plain decimal strings, such as `"0.05"`; no floats or scientific notation are accepted.
+- All monetary factors use the same supplied currency identifier. Currency codes are recorded, not validated against an exchange-rate service; no conversion or discounting occurs.
+- `system_boundary` must describe what the factors include and omit. `provenance` records `hypothetical` or `user_supplied`, a description, and up to eight citations. The tool preserves this information but cannot verify it.
+- Costs and emissions for transport, return logistics, loss, storage and end-of-life are excluded unless explicitly included in your supplied factors and boundary. Avoid adding stages twice or comparing unlike boundaries.
+
+See the [input and report contract](docs/INPUTS.md), [formulas and model limits](docs/MODEL.md), and [engineering notes](docs/ENGINEERING.md).
+
+## Reproduce a report
+
+Every report includes the tool version, original UTF-8 input text, its SHA-256 hash, and exact rational values. The `exact` field is authoritative: `"2/3"` remains exact even when `decimal` is `"0.666667"`. Decimal fields round half to even to six fractional digits, so small nonzero values can appear as zero there. Input formatting and provenance are preserved; no timestamps or absolute source paths change the report between identical runs of this version.
+
+The safe `--output` option requires an existing parent directory and a filesystem supporting hard links. It writes a complete temporary file, then publishes it only if the destination does not exist. A validation or pre-publication failure leaves no final report. Shell redirection is outside that guarantee: `> input.json` would truncate the source before this program starts.
+
+## Improve the project
+
+The [roadmap](docs/ROADMAP.md) prioritizes sourced, boundary-comparable scenarios and independently checkable improvements. Follow [AGENTS.md](AGENTS.md) for substantive contributions and independent review. CI is configured to test Python 3.11 and 3.13 on Linux, plus Python 3.13 on macOS, including an installed-command check outside the checkout.
+
+The development workflow uses Codex and requires an actual Claude CLI cross-check before publication. Independent review and passing tests do not establish that supplied factors are observed, scientifically comparable, or certified.
+
+Code is [MIT licensed](LICENSE). Example factors are invented and carry no certification claim.
