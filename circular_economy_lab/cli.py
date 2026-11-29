@@ -10,6 +10,8 @@ from .files import publish_new, read_input
 from .inputs import InputError
 from .report import build_report, encode_report
 from .text_report import encode_text_report
+from .wash_sensitivity import build_wash_report, encode_wash_report
+from .wash_text import encode_wash_text_report
 
 
 def _write_stdout(payload: bytes) -> None:
@@ -36,26 +38,40 @@ def main(argv: list[str] | None = None) -> int:
     comparison = commands.add_parser(
         "compare", help="Compare all declared reusable lifespan assumptions"
     )
-    comparison.add_argument(
-        "input", type=Path, help="UTF-8 JSON input file (at most 64 KiB)"
+    sensitivity = commands.add_parser(
+        "wash-sensitivity",
+        help="Compare a bounded grid of declared washing assumptions and lifespans",
     )
-    comparison.add_argument(
-        "--output", type=Path, help="New-only report file; defaults to stdout"
-    )
-    comparison.add_argument(
-        "--format",
-        choices=("json", "text"),
-        default="json",
-        help="Report format (default: json)",
-    )
+    for command in (comparison, sensitivity):
+        command.add_argument(
+            "input", type=Path, help="Base UTF-8 JSON input file (at most 64 KiB)"
+        )
+        if command is sensitivity:
+            command.add_argument(
+                "grid", type=Path, help="Wash-factor grid JSON file (at most 64 KiB)"
+            )
+        command.add_argument(
+            "--output", type=Path, help="New-only report file; defaults to stdout"
+        )
+        command.add_argument(
+            "--format", choices=("json", "text"), default="json",
+            help="Report format (default: json)",
+        )
     arguments = parser.parse_args(argv)
     try:
-        report = build_report(read_input(arguments.input))
-        payload = (
-            encode_text_report(report)
-            if arguments.format == "text"
-            else encode_report(report)
-        )
+        raw = read_input(arguments.input)
+        if arguments.command == "wash-sensitivity":
+            report = build_wash_report(raw, read_input(arguments.grid))
+            payload = (
+                encode_wash_text_report(report)
+                if arguments.format == "text" else encode_wash_report(report)
+            )
+        else:
+            report = build_report(raw)
+            payload = (
+                encode_text_report(report)
+                if arguments.format == "text" else encode_report(report)
+            )
         if arguments.output is not None:
             publish_new(arguments.output, payload)
         else:

@@ -104,6 +104,44 @@ with tempfile.TemporaryDirectory() as directory:
     )
     assert refusal.returncode == 1
     assert report_path.read_bytes() == module.stdout
+    grid = parent / "wash-grid.json"
+    grid.write_bytes((root / "examples/hypothetical-wash-grid.json").read_bytes())
+    original_grid = grid.read_bytes()
+    for format_name in ("json", "text"):
+        target = parent / f"wash-report.{format_name}"
+        args = ["wash-sensitivity", str(source), str(grid), "--format", format_name]
+        saved_wash = subprocess.run(
+            [command, *args, "--output", str(target)], cwd=parent,
+            env=environment, capture_output=True, check=True, timeout=10,
+        )
+        module_wash = subprocess.run(
+            [sys.executable, "-I", "-m", "circular_economy_lab", *args],
+            cwd=parent, env=environment, capture_output=True, check=True, timeout=10,
+        )
+        assert saved_wash.stdout == b""
+        assert target.read_bytes() == module_wash.stdout
+        if format_name == "json":
+            wash = json.loads(module_wash.stdout)
+            assert wash["tool"]["version"] == circular_economy_lab.__version__
+            assert wash["grid"]["case_count"] == 18
+            assert wash["cases"][0]["cost"]["exact"] == "420"
+            assert wash["cases"][1]["cost"]["exact"] == "120"
+            assert wash["cases"][1]["emissions"]["exact"] == "25"
+            assert wash["cases"][8]["difference_from_base_same_lifespan"]["cost"]["exact"] == "0"
+            assert wash["base"]["input"]["original_json"].encode("utf-8") == original
+            assert wash["grid_input"]["original_json"].encode("utf-8") == original_grid
+        else:
+            text = module_wash.stdout.decode("ascii")
+            assert 'Change total cost: exact=-30; rounded=-30.000000; unit="USD"' in text
+            assert json.loads(text.splitlines()[-1]).encode("utf-8") == original_grid
+        wash_refusal = subprocess.run(
+            [command, *args, "--output", str(target)], cwd=parent,
+            env=environment, capture_output=True, check=False, timeout=10,
+        )
+        assert wash_refusal.returncode == 1
+        assert target.read_bytes() == module_wash.stdout
+        assert source.read_bytes() == original
+        assert grid.read_bytes() == original_grid
 print(
-    "Installed CLI: JSON/text agreement, exact comparison, source recovery, deterministic output, overwrite refusal passed."
+    "Installed CLI: compare/wash-sensitivity JSON/text agreement, exact results, source recovery, deterministic output, overwrite refusal passed."
 )

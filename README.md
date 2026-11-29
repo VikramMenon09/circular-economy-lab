@@ -4,6 +4,8 @@ Compare reusable and single-use packaging procurement cost and modeled greenhous
 
 This is a small, transparent accounting tool. It is not a certified life-cycle assessment, an observed emissions-factor database, a fleet-sizing model, or a universal product recommendation. The included example is entirely hypothetical.
 
+Version 0.3.0 also compares a bounded grid of washing-cost and washing-emissions assumptions. It keeps the original case and the grid's provenance separate, and reports changes from the original reusable case at each lifespan. See the [washing sensitivity guide](docs/WASH_SENSITIVITY.md).
+
 ## Run the example
 
 Python 3.11 or newer is required. There are no runtime dependencies or network requests.
@@ -12,10 +14,11 @@ Python 3.11 or newer is required. There are no runtime dependencies or network r
 python3 -m circular_economy_lab compare examples/hypothetical-packaging.json
 python3 -m circular_economy_lab compare examples/hypothetical-packaging.json --output comparison-report.json
 python3 -m circular_economy_lab compare examples/hypothetical-packaging.json --format text --output comparison-review.txt
+python3 -m circular_economy_lab wash-sensitivity examples/hypothetical-packaging.json examples/hypothetical-wash-grid.json --format text --output wash-review.txt
 python3 -m unittest discover -s tests -v
 ```
 
-The first command prints deterministic JSON. The next two save a JSON report and a plain-text review report. Both refuse an existing destination, including a symlink or an alias of the input. Choose another filename for subsequent reports. The input is never modified by the program. JSON remains the default; `--format json` selects it explicitly.
+The first command prints deterministic JSON. The next two save a JSON report and a plain-text review report. The fourth saves an 18-case wash sensitivity review with both original inputs. Every `--output` command refuses an existing destination, including a symlink or an alias of either input. Choose another filename for subsequent reports. Inputs are never modified by the program. JSON remains the default; `--format json` selects it explicitly.
 
 To use the installed console command in a virtual environment:
 

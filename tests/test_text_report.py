@@ -17,6 +17,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from circular_economy_lab import __version__
 from circular_economy_lab.cli import main
 from circular_economy_lab.report import build_report
 from circular_economy_lab.text_report import encode_text_report
@@ -70,7 +71,7 @@ class TextFormattingTests(unittest.TestCase):
         self.assertLess(top.index('Data kind: "hypothetical"'), top.index("TOTALS"))
         self.assertIn("Service uses (per-service denominator): 1000", top)
         self.assertIn("0.000000 can represent a nonzero exact value", top)
-        self.assertEqual(field(top, "Tool version"), "0.2.0")
+        self.assertEqual(field(top, "Tool version"), __version__)
         self.assertIn("JSON report schema version: 1", top)
         table_rows = [
             line.split()
@@ -334,7 +335,7 @@ class TextCommandTests(unittest.TestCase):
         self.assertEqual(default.returncode, 0, default.stderr)
         self.assertEqual(explicit.returncode, 0, explicit.stderr)
         self.assertEqual(default.stdout, explicit.stdout)
-        self.assertEqual(json.loads(default.stdout)["tool"]["version"], "0.2.0")
+        self.assertEqual(json.loads(default.stdout)["tool"]["version"], __version__)
 
     def test_text_stdout_file_replay_and_determinism_use_normal_cli(self):
         with tempfile.TemporaryDirectory() as directory:

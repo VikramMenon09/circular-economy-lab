@@ -3,6 +3,7 @@
 import json
 import re
 import unicodedata
+from dataclasses import dataclass
 from fractions import Fraction
 
 from .model import Factors, Scenario
@@ -10,12 +11,25 @@ from .model import Factors, Scenario
 MAX_INPUT_BYTES = 65_536
 MAX_SERVICE_USES = 1_000_000_000
 MAX_LIFESPANS = 32
+MAX_WASH_AXIS_VALUES = 8
+MAX_WASH_CASES = 256
 MAX_FACTOR = Fraction(1_000_000_000_000)
 DECIMAL = re.compile(r"(?:0|[1-9][0-9]{0,12})(?:\.[0-9]{1,12})?\Z")
 
 
 class InputError(ValueError):
     """An input cannot be interpreted within the declared model contract."""
+
+
+@dataclass(frozen=True)
+class WashGrid:
+    """Validated exact overrides; their original spellings remain in source JSON."""
+
+    wash_cost_per_use: tuple[Fraction, ...]
+    wash_kg_co2e_per_use: tuple[Fraction, ...]
+    provenance_kind: str
+    provenance_description: str
+    provenance_sources: tuple[str, ...]
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict:
@@ -86,7 +100,7 @@ def _factor(value: object, name: str) -> Fraction:
     return parsed
 
 
-def parse_input(raw: bytes) -> Scenario:
+def _json_data(raw: bytes) -> object:
     if not isinstance(raw, bytes) or len(raw) > MAX_INPUT_BYTES:
         raise InputError(f"Input must be at most {MAX_INPUT_BYTES} bytes")
     try:
@@ -100,6 +114,62 @@ def parse_input(raw: bytes) -> Scenario:
         )
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as error:
         raise InputError("Input must be a bounded UTF-8 JSON object") from error
+    return data
+
+
+def _provenance(value: object) -> tuple[str, str, tuple[str, ...]]:
+    provenance = _object(value, {"kind", "description", "sources"}, "provenance")
+    if provenance["kind"] not in ("hypothetical", "user_supplied"):
+        raise InputError("provenance.kind must be hypothetical or user_supplied")
+    description = _text(provenance["description"], "provenance.description", 2000)
+    sources = provenance["sources"]
+    if not isinstance(sources, list) or len(sources) > 8:
+        raise InputError("provenance.sources must be a list of at most 8 citations")
+    return (
+        provenance["kind"],
+        description,
+        tuple(_text(value, "provenance source", 500) for value in sources),
+    )
+
+
+def _wash_axis(value: object, name: str) -> tuple[Fraction, ...]:
+    if not isinstance(value, list) or not 1 <= len(value) <= MAX_WASH_AXIS_VALUES:
+        raise InputError(f"{name} must contain 1–{MAX_WASH_AXIS_VALUES} values")
+    factors = tuple(
+        _factor(factor, f"{name}[{index}]") for index, factor in enumerate(value)
+    )
+    if len(set(factors)) != len(factors):
+        raise InputError(f"{name} must not contain numerically duplicate values")
+    return factors
+
+
+def parse_wash_grid(raw: bytes) -> WashGrid:
+    """Parse two ordered factor axes with the existing strict source contract.
+
+    Each axis contains 1–8 distinct numeric values, not merely distinct decimal
+    spellings. The combined work bound also depends on the base lifespans and
+    is checked by build_wash_report before any model comparison runs.
+    """
+    data = _object(
+        _json_data(raw),
+        {
+            "schema_version",
+            "wash_cost_per_use",
+            "wash_kg_co2e_per_use",
+            "provenance",
+        },
+        "wash grid",
+    )
+    if type(data["schema_version"]) is not int or data["schema_version"] != 1:
+        raise InputError("schema_version must be integer 1")
+    cost = _wash_axis(data["wash_cost_per_use"], "wash_cost_per_use")
+    emissions = _wash_axis(data["wash_kg_co2e_per_use"], "wash_kg_co2e_per_use")
+    kind, description, sources = _provenance(data["provenance"])
+    return WashGrid(cost, emissions, kind, description, sources)
+
+
+def parse_input(raw: bytes) -> Scenario:
+    data = _json_data(raw)
     data = _object(
         data,
         {
@@ -144,16 +214,7 @@ def parse_input(raw: bytes) -> Scenario:
         data["single_use"], {"acquisition_cost", "embodied_kg_co2e"}, "single_use"
     )
     boundary = _text(data["system_boundary"], "system_boundary", 2000)
-    provenance = _object(
-        data["provenance"], {"kind", "description", "sources"}, "provenance"
-    )
-    if provenance["kind"] not in ("hypothetical", "user_supplied"):
-        raise InputError("provenance.kind must be hypothetical or user_supplied")
-    description = _text(provenance["description"], "provenance.description", 2000)
-    sources = provenance["sources"]
-    if not isinstance(sources, list) or len(sources) > 8:
-        raise InputError("provenance.sources must be a list of at most 8 citations")
-    sources = tuple(_text(value, "provenance source", 500) for value in sources)
+    kind, description, sources = _provenance(data["provenance"])
     return Scenario(
         name=name,
         currency=currency,
@@ -178,7 +239,7 @@ def parse_input(raw: bytes) -> Scenario:
             reusable["wash_kg_co2e_per_use"], "reusable.wash_kg_co2e_per_use"
         ),
         system_boundary=boundary,
-        provenance_kind=provenance["kind"],
+        provenance_kind=kind,
         provenance_description=description,
         provenance_sources=sources,
     )

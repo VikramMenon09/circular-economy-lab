@@ -1,6 +1,6 @@
 # Model, units and interpretation
 
-Versions 0.1.0 and 0.2.0 use the same calculation: compare one single-use option with one reusable option over **N equivalent service uses**. Version 0.2.0 adds a plain-text report without changing the equations or input assumptions. A service must provide the same function, including any relevant capacity and hygiene requirements. Declaring a common label does not establish equivalence: the analyst must justify it.
+Versions 0.1.0 through 0.3.0 use the same calculation: compare one single-use option with one reusable option over **N equivalent service uses**. Version 0.2.0 adds a plain-text report. Version 0.3.0 adds a [bounded washing-factor grid](WASH_SENSITIVITY.md), evaluating the same equations with explicitly replaced wash factors and retaining the original case separately. A service must provide the same function, including any relevant capacity and hygiene requirements. Declaring a common label does not establish equivalence: the analyst must justify it.
 
 ## Inputs and equations
 

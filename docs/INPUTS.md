@@ -36,3 +36,7 @@ The original input can be reconstructed as `report["input"]["original_json"].enc
 Saved reports default to private owner-only permissions: POSIX mode 0600, subject to a stricter process umask. The tool does not automatically grant group or other access. Original inputs are embedded in reports, so sharing a report also shares those inputs.
 
 Successful comparisons return exit status 0. Input or filesystem errors return 1 with a concise message on stderr. Argument syntax errors use argparse's exit status 2. Validation completes before any output staging begins. The program never opens the input for writing.
+
+## Washing sensitivity uses a separate input
+
+The `wash-sensitivity` command accepts this base input plus a separate bounded grid. It does not add optional fields to the base schema or change `compare` behavior. See [the grid schema, reports and recovery contract](WASH_SENSITIVITY.md).
