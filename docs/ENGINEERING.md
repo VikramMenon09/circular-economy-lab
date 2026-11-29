@@ -6,10 +6,13 @@
 - `model.py` contains exact `Fraction` accounting and report-quantity formatting. Its `Scenario` values are internal validated model inputs; external callers should use `parse_input` or `build_report`, rather than constructing unchecked dataclasses.
 - `report.py` combines results, explanatory notes, source bytes and their hash. It serializes deterministic ASCII-safe JSON.
 - `text_report.py` renders that same in-memory report as a plain-text review view. It does not recalculate the model or read a report from an untrusted file. Use the normal comparison entry point to construct the validated report first.
+- `wash_sensitivity.py` validates the separate grid and bounds the full case count before comparisons. It uses the unchanged model with replaced washing factors and retains a complete original base report. `wash_text.py` presents the resulting grid, exact quantities, provenance and both original inputs; it reuses the existing internal literal/quantity formatting helpers and base text report, without recalculating quantities.
 - `files.py` reads a bounded regular file and publishes a new complete report. It has no model logic.
 - `cli.py` connects the normal command to parsing, calculation, serialization and publication. Package versioning has one source in `__init__.py`.
 
 No network, database, telemetry or runtime third-party packages are involved. Setuptools is a build dependency. The input is an untrusted document, not executable instructions; citation strings are recorded and never fetched by the program.
+
+The washing-grid parser shares strict bounded JSON and provenance helpers with the base parser. Both retain their own exact schema. Numeric duplicate factors are rejected even when their decimal spellings differ. Up to eight values on each axis are accepted only when the axis/lifespan product is at most 256 cases. JSON and text grid reports are capped at 5,000,000 encoded bytes before output publication. The original base source and proposed grid source remain separate snapshots; their recorded provenance does not establish that independently crossed combinations are physically feasible.
 
 ## Publication contract
 
@@ -29,6 +32,16 @@ Run `python3 -m unittest discover -s tests -v`. Meaningful cases include indepen
 
 `scripts/check_installed.py` is run with `python -I` after building and installing a wheel. It checks the package is imported outside the checkout and exercises both the installed console command and module entry point from a temporary directory. It verifies default/explicit JSON agreement, text quantities and original-input recovery, deterministic output, and overwrite refusal for both formats. CI is configured for Python 3.11/3.13 on Linux and 3.13 on macOS. Local execution does not establish that a remote CI run passed.
 
+The installed check also runs `wash-sensitivity` in both formats, verifies independently worked grid values and original-source recovery, and refuses existing destinations. Grid tests cover same-lifespan baseline differences, declared order, strict factor/provenance/work limits, exact zero/tiny values, read-only input aliases, and the mapping of every displayed case quantity to its label and unit. The lead separately checks the normal CLI and its installed wheel against an independent rational-arithmetic oracle.
+
 GitHub Actions use immutable official action revisions, following the sibling EcoEvidence workflow. Refresh a pin only after verifying the upstream revision and completing the same checks. These pins do not lock every transitive build or runner dependency.
 
 Before extending the model, write a hand-worked example and the failure case the change prevents. Keep new assumptions, units, input validation, report schema, tests and model notes aligned. A changed calculation convention requires a version change. Independent review supplements tests; it is not a certification of the model or evidence factors.
+
+## Version 0.3.0 verification
+
+The lead used the fable-playbook workflow and a worker with exclusive ownership of grid parsing, report assembly and their tests. The worker's eighteen new tests independently exercise the arithmetic, declared order, bounds, source recovery and exact JSON encoder limit. The lead integrated the CLI, text report and installed check.
+
+Local verification ran 69 tests: 68 passed and the existing Linux-only `/dev/full` case was skipped on macOS. Compilation and whitespace checks passed. The installed console and module entry points were exercised outside the checkout for both commands and formats, including deterministic output, original-source recovery and overwrite refusal. A separate installed-command oracle checked 108 cases and 1,944 exact quantities/units at service counts 1, 7, 13 and 1,000 with unsorted lifespans and zero/tiny factors. Original inputs stayed unchanged. The text tests map all 324 grid quantity displays in the 18-case example to their case, label and unit.
+
+The numerical model, existing comparison/text-report builders and original hypothetical packaging example are unchanged. New factors are explicitly invented. The actual Claude Code CLI (`claude-opus-5-5`, tools disabled, no session persistence) statically reviewed 30 source/test/documentation files, including every changed file and integration context. It found no material defect. Its recovery-instruction clarification was applied so the embedded base input cannot be confused with the grid at the end of the combined text report. Claude did not execute tests, build a package, fetch sources or validate physical factor comparability. Exact source hashes and review responses are retained with the local release evidence. Exact-head CI and publication status are verified separately after pushing the focused PR.
