@@ -142,6 +142,64 @@ with tempfile.TemporaryDirectory() as directory:
         assert target.read_bytes() == module_wash.stdout
         assert source.read_bytes() == original
         assert grid.read_bytes() == original_grid
+    demand_source = parent / "demand-base.json"
+    demand_grid = parent / "demand-grid.json"
+    demand_original = (root / "examples/hypothetical-demand-packaging.json").read_bytes()
+    demand_grid_original = (root / "examples/hypothetical-demand-grid.json").read_bytes()
+    demand_source.write_bytes(demand_original)
+    demand_grid.write_bytes(demand_grid_original)
+    for format_name in ("json", "text"):
+        target = parent / f"demand-report.{format_name}"
+        args = ["demand-sensitivity", str(demand_source), str(demand_grid), "--format", format_name]
+        saved = subprocess.run(
+            [command, *args, "--output", str(target)], cwd=parent,
+            env=environment, capture_output=True, check=True, timeout=10,
+        )
+        module = subprocess.run(
+            [sys.executable, "-I", "-m", "circular_economy_lab", *args],
+            cwd=parent, env=environment, capture_output=True, check=True, timeout=10,
+        )
+        assert saved.stdout == b""
+        assert target.read_bytes() == module.stdout
+        if format_name == "json":
+            demand = json.loads(module.stdout)
+            assert demand["tool"]["version"] == circular_economy_lab.__version__
+            assert demand["grid"]["case_count"] == 10
+            by_n = {c["service_uses"]: c for c in demand["cases"] if c["lifespan_service_uses"] == 4}
+            assert by_n[4]["cost"]["exact"] == "2"
+            assert by_n[4]["single_use"]["cost"]["exact"] == "12/5"
+            assert by_n[4]["difference_reusable_minus_single_use"]["cost"]["exact"] == "-2/5"
+            assert by_n[5]["cost"]["exact"] == "4"
+            assert by_n[5]["single_use"]["cost"]["exact"] == "3"
+            assert by_n[5]["difference_reusable_minus_single_use"]["cost"]["exact"] == "1"
+            assert by_n[5]["unused_service_capacity"] == 3
+            recovered_base = demand["base"]["input"]["original_json"].encode("utf-8")
+            recovered_grid = demand["grid_input"]["original_json"].encode("utf-8")
+        else:
+            text = module.stdout.decode("ascii")
+            assert 'Delta total cost: exact=-2/5; rounded=-0.400000; unit="USD"' in text
+            assert 'Delta total cost: exact=+1; rounded=+1.000000; unit="USD"' in text
+            lines = text.splitlines()
+            marker = lines.index("ORIGINAL INPUT - ONE ESCAPED JSON STRING (UNWRAPPED)")
+            recovered_base = json.loads(lines[marker + 3]).encode("utf-8")
+            recovered_grid = json.loads(lines[-1]).encode("utf-8")
+        assert recovered_base == demand_original
+        assert recovered_grid == demand_grid_original
+        demand_source.write_bytes(recovered_base)
+        demand_grid.write_bytes(recovered_grid)
+        replay = subprocess.run(
+            [command, *args], cwd=parent, env=environment,
+            capture_output=True, check=True, timeout=10,
+        )
+        assert replay.stdout == module.stdout
+        refusal = subprocess.run(
+            [command, *args, "--output", str(target)], cwd=parent,
+            env=environment, capture_output=True, check=False, timeout=10,
+        )
+        assert refusal.returncode == 1
+        assert target.read_bytes() == module.stdout
+        assert demand_source.read_bytes() == demand_original
+        assert demand_grid.read_bytes() == demand_grid_original
 print(
-    "Installed CLI: compare/wash-sensitivity JSON/text agreement, exact results, source recovery, deterministic output, overwrite refusal passed."
+    "Installed CLI: compare/wash-sensitivity/demand-sensitivity JSON/text agreement, exact results, source replay, deterministic output, overwrite refusal passed."
 )

@@ -40,3 +40,7 @@ Successful comparisons return exit status 0. Input or filesystem errors return 1
 ## Washing sensitivity uses a separate input
 
 The `wash-sensitivity` command accepts this base input plus a separate bounded grid. It does not add optional fields to the base schema or change `compare` behavior. See [the grid schema, reports and recovery contract](WASH_SENSITIVITY.md).
+
+## Demand sensitivity uses a separate input
+
+`demand-sensitivity BASE GRID` accepts a separate ordered list of independent service counts and demand provenance. It evaluates each count against every base lifespan with a same-demand single-use comparator. The base schema and calculation stay unchanged. See [the demand bounds, examples and recovery contract](DEMAND_SENSITIVITY.md).

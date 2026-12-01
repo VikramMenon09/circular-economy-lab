@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "service_uses": [3, 4, 5, 8, 9],
+  "provenance": {
+    "kind": "hypothetical",
+    "description": "Invented independent total service counts around replacement boundaries. These are alternative scenarios, not periods in a forecast or an observed demand sequence. Base factors and boundaries are held fixed.",
+    "sources": []
+  }
+}
