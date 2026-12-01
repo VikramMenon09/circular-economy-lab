@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "name": "Hypothetical whole-container replacement example",
+  "currency": "USD",
+  "service_uses": 4,
+  "lifespans": [4, 8],
+  "reusable": {
+    "acquisition_cost": "2",
+    "embodied_kg_co2e": "1",
+    "wash_cost_per_use": "0",
+    "wash_kg_co2e_per_use": "0"
+  },
+  "single_use": {
+    "acquisition_cost": "0.6",
+    "embodied_kg_co2e": "0.3"
+  },
+  "system_boundary": "Invented equivalent service for illustrating whole-container replacement only. Acquisition cost and embodied GHG per purchased container. Washing is explicitly set to zero as an arithmetic simplification, not a real-world claim. Transport, storage, loss, return logistics and end-of-life excluded. No credit for unused capacity. Identical factors are assumed at all demand counts.",
+  "provenance": {
+    "kind": "hypothetical",
+    "description": "Every factor, lifespan and demand is invented. This is not observed data, a supplier quote, a procurement recommendation or a certified LCA. Zero washing isolates the replenishment effect in arithmetic.",
+    "sources": []
+  }
+}

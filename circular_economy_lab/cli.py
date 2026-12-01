@@ -7,6 +7,8 @@ import sys
 
 from . import __version__
 from .files import publish_new, read_input
+from .demand_sensitivity import build_demand_report, encode_demand_report
+from .demand_text import encode_demand_text_report
 from .inputs import InputError
 from .report import build_report, encode_report
 from .text_report import encode_text_report
@@ -42,13 +44,21 @@ def main(argv: list[str] | None = None) -> int:
         "wash-sensitivity",
         help="Compare a bounded grid of declared washing assumptions and lifespans",
     )
-    for command in (comparison, sensitivity):
+    demand = commands.add_parser(
+        "demand-sensitivity",
+        help="Compare independent service counts at each declared reusable lifespan",
+    )
+    for command in (comparison, sensitivity, demand):
         command.add_argument(
             "input", type=Path, help="Base UTF-8 JSON input file (at most 64 KiB)"
         )
         if command is sensitivity:
             command.add_argument(
                 "grid", type=Path, help="Wash-factor grid JSON file (at most 64 KiB)"
+            )
+        elif command is demand:
+            command.add_argument(
+                "grid", type=Path, help="Demand grid JSON file (at most 64 KiB)"
             )
         command.add_argument(
             "--output", type=Path, help="New-only report file; defaults to stdout"
@@ -60,7 +70,13 @@ def main(argv: list[str] | None = None) -> int:
     arguments = parser.parse_args(argv)
     try:
         raw = read_input(arguments.input)
-        if arguments.command == "wash-sensitivity":
+        if arguments.command == "demand-sensitivity":
+            report = build_demand_report(raw, read_input(arguments.grid))
+            payload = (
+                encode_demand_text_report(report)
+                if arguments.format == "text" else encode_demand_report(report)
+            )
+        elif arguments.command == "wash-sensitivity":
             report = build_wash_report(raw, read_input(arguments.grid))
             payload = (
                 encode_wash_text_report(report)
