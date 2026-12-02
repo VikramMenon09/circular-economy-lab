@@ -8,6 +8,8 @@ Version 0.3.0 also compares a bounded grid of washing-cost and washing-emissions
 
 Version 0.4.0 adds [independent demand comparisons](docs/DEMAND_SENSITIVITY.md). Compare selected service volumes at each lifespan, with a matching single-use baseline, to see how whole-container replacement affects cost and emissions. The report preserves the original case and separately attributed demand assumptions. It does not report a permanent break-even threshold or predict demand.
 
+Version 0.5.0 adds [offline report verification](docs/VERIFICATION.md). Check a saved JSON comparison or sensitivity report against its embedded original inputs, including reports from version 0.4.0. Results, units, hashes or metadata that disagree with a complete recomputation are rejected. A successful receipt establishes internal reproducibility, not the truth or authenticity of supplied assumptions.
+
 ## Run the example
 
 Python 3.11 or newer is required. There are no runtime dependencies or network requests.
@@ -18,10 +20,11 @@ python3 -m circular_economy_lab compare examples/hypothetical-packaging.json --o
 python3 -m circular_economy_lab compare examples/hypothetical-packaging.json --format text --output comparison-review.txt
 python3 -m circular_economy_lab wash-sensitivity examples/hypothetical-packaging.json examples/hypothetical-wash-grid.json --format text --output wash-review.txt
 python3 -m circular_economy_lab demand-sensitivity examples/hypothetical-demand-packaging.json examples/hypothetical-demand-grid.json --format text --output demand-review.txt
+python3 -m circular_economy_lab verify-report comparison-report.json --format text --output verification-review.txt
 python3 -m unittest discover -s tests -v
 ```
 
-The first command prints deterministic JSON. The next two save a JSON report and a plain-text review report. The fourth saves an 18-case wash sensitivity review; the fifth saves a 10-case demand review. Both sensitivity reports retain their two original inputs. Every `--output` command refuses an existing destination, including a symlink or an alias of either input. Choose another filename for subsequent reports. Inputs are never modified by the program. JSON remains the default; `--format json` selects it explicitly.
+The first command prints deterministic JSON. The next two save a JSON report and a plain-text review report. The fourth saves an 18-case wash sensitivity review; the fifth saves a 10-case demand review. Both sensitivity reports retain their two original inputs. The sixth verifies the saved JSON comparison and writes a readable receipt. Every `--output` command refuses an existing destination, including a symlink or an alias of an input. Choose another filename for subsequent reports. Inputs are never modified by the program. JSON remains the default; `--format json` selects it explicitly.
 
 To use the installed console command in a virtual environment:
 

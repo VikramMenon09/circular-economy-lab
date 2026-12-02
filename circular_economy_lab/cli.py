@@ -6,12 +6,14 @@ from pathlib import Path
 import sys
 
 from . import __version__
-from .files import publish_new, read_input
+from .files import publish_new, read_bounded, read_input
 from .demand_sensitivity import build_demand_report, encode_demand_report
 from .demand_text import encode_demand_text_report
 from .inputs import InputError
 from .report import build_report, encode_report
 from .text_report import encode_text_report
+from .verification import MAX_REPORT_BYTES, verify_report
+from .verification_text import encode_verification_text
 from .wash_sensitivity import build_wash_report, encode_wash_report
 from .wash_text import encode_wash_text_report
 
@@ -48,9 +50,15 @@ def main(argv: list[str] | None = None) -> int:
         "demand-sensitivity",
         help="Compare independent service counts at each declared reusable lifespan",
     )
-    for command in (comparison, sensitivity, demand):
+    verification = commands.add_parser(
+        "verify-report", help="Recompute a saved JSON report from its embedded inputs, offline"
+    )
+    for command in (comparison, sensitivity, demand, verification):
         command.add_argument(
-            "input", type=Path, help="Base UTF-8 JSON input file (at most 64 KiB)"
+            "input", type=Path,
+            help=("Saved JSON comparison or sensitivity report (at most 5,000,000 bytes)"
+                  if command is verification
+                  else "Base UTF-8 JSON input file (at most 64 KiB)"),
         )
         if command is sensitivity:
             command.add_argument(
@@ -61,16 +69,28 @@ def main(argv: list[str] | None = None) -> int:
                 "grid", type=Path, help="Demand grid JSON file (at most 64 KiB)"
             )
         command.add_argument(
-            "--output", type=Path, help="New-only report file; defaults to stdout"
+            "--output", type=Path,
+            help=("New-only verification receipt; defaults to stdout" if command is verification
+                  else "New-only report file; defaults to stdout"),
         )
         command.add_argument(
             "--format", choices=("json", "text"), default="json",
-            help="Report format (default: json)",
+            help=("Receipt format (default: json)" if command is verification
+                  else "Report format (default: json)"),
         )
     arguments = parser.parse_args(argv)
     try:
-        raw = read_input(arguments.input)
-        if arguments.command == "demand-sensitivity":
+        raw = (
+            read_bounded(arguments.input, MAX_REPORT_BYTES)
+            if arguments.command == "verify-report" else read_input(arguments.input)
+        )
+        if arguments.command == "verify-report":
+            receipt = verify_report(raw)
+            payload = (
+                encode_verification_text(receipt)
+                if arguments.format == "text" else encode_report(receipt)
+            )
+        elif arguments.command == "demand-sensitivity":
             report = build_demand_report(raw, read_input(arguments.grid))
             payload = (
                 encode_demand_text_report(report)

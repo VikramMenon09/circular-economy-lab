@@ -1,5 +1,17 @@
 # Engineering and verification
 
+## Version 0.5.0 verification
+
+The lead used the fable-playbook workflow, with a worker owning strict report reconstruction and its adversarial tests. The worker then independently reviewed the CLI, bounded reader, receipt renderer, installed check and documentation. Existing models, input schemas, calculation reports, text views and examples retain their source bytes; thirteen protected files match the 0.4.0 baseline.
+
+The full local suite runs 122 tests: 121 pass and the existing Linux-only `/dev/full` case is skipped on macOS. New checks include complete-field mutations, duplicate JSON keys, boolean/integer distinctions, source-hash failures, inclusive byte limits, source-controlled work bounds, maximum grids, normal command paths, read-only source aliases and failed publication. The installed wheel is exercised through its console and isolated module entry points outside the checkout.
+
+The lead captured actual 0.4.0 JSON/text artifacts before changing the shared version. All six original output files remain byte-identical after accounting for version labels. Independent installed-command acceptance verifies all three report kinds from both supported versions, checks twelve JSON/text receipts, and rejects 42 altered reports without creating an output. Receipt identities, source hashes, lengths and selected hand-worked quantities are checked independently of the verifier. A consistently recomputed report can still verify; this is explicitly an internal reproducibility check, not authentication.
+
+Actual Claude statically reviewed the initial 42-file snapshot, including every changed file and execution evidence. It found that historical compatibility was checked only outside CI, while repository tests merely relabeled current output. Three real 0.4.0 JSON fixtures are now committed with pinned report/source hashes, checked by both the unit suite and installed command. A separate historical checkout reproduced their exact bytes; a deliberate scratch-copy model-note change makes the new historical test fail as intended. The production model remained unchanged. Documentation now covers equivalent outer JSON escapes and the unchanged 0.5.0 text format, and CLI help names verification receipts explicitly.
+
+The final changes and evidence are supplied for actual Claude follow-up before publication; its returned scope, findings and verdict are retained in the release receipt. Claude does not execute these tests. Exact-head GitHub checks and the merged-main workflow are verified separately at publication; local results alone do not establish remote success.
+
 ## Module boundaries
 
 - `inputs.py` bounds the file payload, JSON syntax and complete schema, then creates immutable validated scenario values. It rejects duplicate and unknown fields, booleans used as integers, unsupported numeric syntax and excessive work counts.
@@ -9,6 +21,7 @@
 - `wash_sensitivity.py` validates the separate grid and bounds the full case count before comparisons. It uses the unchanged model with replaced washing factors and retains a complete original base report. `wash_text.py` presents the resulting grid, exact quantities, provenance and both original inputs; it reuses the existing internal literal/quantity formatting helpers and base text report, without recalculating quantities.
 - `files.py` reads a bounded regular file and publishes a new complete report. It has no model logic.
 - `demand_sensitivity.py` validates a separate demand grid, bounds its demand/lifespan product before model calls, and preserves the complete original base report. Every independent case recomputes both packaging options and the per-service denominator at that demand. `demand_text.py` displays those quantities and both recoverable inputs without model arithmetic. The new module shares existing strict JSON, integer and provenance helpers without changing the base schema.
+- `verification.py` parses a bounded saved JSON report, validates and hashes its embedded original inputs, and compares the entire typed report with reconstruction through the existing builders. Compatibility is explicit for producer versions 0.4.0/0.5.0; only expected producer-version labels are normalized. `verification_text.py` renders the resulting trusted receipt. The file layer supplies a selected report cap while preserving the original source-input cap. See the [verification contract](VERIFICATION.md).
 - `cli.py` connects the normal command to parsing, calculation, serialization and publication. Package versioning has one source in `__init__.py`.
 
 No network, database, telemetry or runtime third-party packages are involved. Setuptools is a build dependency. The input is an untrusted document, not executable instructions; citation strings are recorded and never fetched by the program.

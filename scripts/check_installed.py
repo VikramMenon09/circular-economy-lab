@@ -1,5 +1,6 @@
 """Exercise the installed distribution from outside the source checkout."""
 
+import hashlib
 import importlib.metadata
 import json
 import os
@@ -200,6 +201,86 @@ with tempfile.TemporaryDirectory() as directory:
         assert target.read_bytes() == module.stdout
         assert demand_source.read_bytes() == demand_original
         assert demand_grid.read_bytes() == demand_grid_original
+    for source in (report_path, parent / "wash-report.json", parent / "demand-report.json"):
+        original_report = source.read_bytes()
+        for format_name in ("json", "text"):
+            args = ["verify-report", str(source), "--format", format_name]
+            target = parent / f"{source.stem}-verification.{format_name}"
+            saved = subprocess.run(
+                [command, *args, "--output", str(target)], cwd=parent,
+                env=environment, capture_output=True, check=True, timeout=10,
+            )
+            shown = subprocess.run(
+                [sys.executable, "-I", "-m", "circular_economy_lab", *args],
+                cwd=parent, env=environment, capture_output=True, check=True, timeout=10,
+            )
+            assert saved.stdout == b""
+            assert target.read_bytes() == shown.stdout
+            if format_name == "json":
+                receipt = json.loads(shown.stdout)
+                assert receipt["result"] == "verified"
+                assert receipt["tool"]["version"] == circular_economy_lab.__version__
+                assert receipt["report"]["sha256"] == hashlib.sha256(original_report).hexdigest()
+                assert receipt["report"]["bytes"] == len(original_report)
+            else:
+                assert b"VERIFIED (internal reproducibility)" in shown.stdout
+                assert b"authenticity" in shown.stdout
+                assert hashlib.sha256(original_report).hexdigest().encode() in shown.stdout
+            refusal = subprocess.run(
+                [command, *args, "--output", str(target)], cwd=parent,
+                env=environment, capture_output=True, check=False, timeout=10,
+            )
+            assert refusal.returncode == 1
+            assert target.read_bytes() == shown.stdout
+            assert source.read_bytes() == original_report
+        # A forged rounded value must fail even when its authoritative fraction
+        # remains correct. Both producers and verifiers run from the installed wheel.
+        altered = json.loads(original_report)
+        case = altered.get("cases", altered.get("reusable_sensitivity"))[0]
+        case["cost"]["decimal"] = "999.000000"
+        corrupt = parent / f"altered-{source.stem}.json"
+        corrupt.write_text(json.dumps(altered), encoding="utf-8")
+        rejected = subprocess.run(
+            [command, "verify-report", str(corrupt), "--output", str(parent / "must-not-exist.json")],
+            cwd=parent, env=environment, capture_output=True, check=False, timeout=10,
+        )
+        assert rejected.returncode == 1
+        assert rejected.stdout == b""
+        assert b"Traceback" not in rejected.stderr
+        assert not (parent / "must-not-exist.json").exists()
+        # These synthesized cases check label normalization. The pinned real
+        # 0.4.0 reports are verified below to protect historical compatibility.
+        legacy = json.loads(original_report)
+        legacy["tool"]["version"] = "0.4.0"
+        if "base" in legacy:
+            legacy["base"]["tool"]["version"] = "0.4.0"
+        legacy_path = parent / f"legacy-{source.stem}.json"
+        legacy_path.write_text(json.dumps(legacy), encoding="utf-8")
+        legacy_result = subprocess.run(
+            [command, "verify-report", str(legacy_path)], cwd=parent,
+            env=environment, capture_output=True, check=True, timeout=10,
+        )
+        assert json.loads(legacy_result.stdout)["report"]["producer_version"] == "0.4.0"
+    historical = {
+        "comparison": "4288747d38f9793c94d74f6b130b9c918cc10775251370d6d6269b2d2917b177",
+        "wash": "c90849474d7cb23769aea4dd5959b70ea349adc8c1e464217e1c17645c797b26",
+        "demand": "09db2101c3d7179d47d0e30f5720570d8793997eb3cc09ebf5a7fc6d84ac527e",
+    }
+    for name, digest in historical.items():
+        frozen = root / "tests" / "fixtures" / "v0.4.0" / (name + ".json")
+        raw = frozen.read_bytes()
+        assert hashlib.sha256(raw).hexdigest() == digest
+        verified = subprocess.run(
+            [command, "verify-report", str(frozen)], cwd=parent,
+            env=environment, capture_output=True, check=True, timeout=10,
+        )
+        receipt = json.loads(verified.stdout)
+        assert receipt["result"] == "verified"
+        assert receipt["report"]["producer_version"] == "0.4.0"
+        assert receipt["report"]["sha256"] == digest
+        assert receipt["report"]["bytes"] == len(raw)
+        assert receipt["report"]["type"] == ("comparison" if name == "comparison" else name + "_sensitivity")
+        assert frozen.read_bytes() == raw
 print(
-    "Installed CLI: compare/wash-sensitivity/demand-sensitivity JSON/text agreement, exact results, source replay, deterministic output, overwrite refusal passed."
+    "Installed CLI: compare/wash-sensitivity/demand-sensitivity JSON/text agreement, exact results, source replay, deterministic output, overwrite refusal; verify-report receipts, changed-result rejection and pinned historical 0.4.0 compatibility passed."
 )

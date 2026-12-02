@@ -1,0 +1,198 @@
+{
+  "currency": "USD",
+  "input": {
+    "encoding": "UTF-8",
+    "original_json": "{\n  \"schema_version\": 1,\n  \"name\": \"Hypothetical reusable container procurement\",\n  \"currency\": \"USD\",\n  \"service_uses\": 1000,\n  \"lifespans\": [25, 100],\n  \"reusable\": {\n    \"acquisition_cost\": \"10\",\n    \"embodied_kg_co2e\": \"2\",\n    \"wash_cost_per_use\": \"0.05\",\n    \"wash_kg_co2e_per_use\": \"0.01\"\n  },\n  \"single_use\": {\n    \"acquisition_cost\": \"0.15\",\n    \"embodied_kg_co2e\": \"0.05\"\n  },\n  \"system_boundary\": \"Hypothetical equivalent service. Acquisition cost and embodied GHG per purchased container, plus one reusable wash per service. No transport, storage, loss, return logistics or end-of-life. No credit for unused capacity.\",\n  \"provenance\": {\n    \"kind\": \"hypothetical\",\n    \"description\": \"All factors are invented arithmetic examples, not observations, supplier quotes, or values from the context references.\",\n    \"sources\": []\n  }\n}\n",
+    "sha256": "8df0ec5319c69c3636e743172e6f6069e5db8181d10b9f0a1f3aaf7b27afa19e"
+  },
+  "model_notes": [
+    "Modeled accounting comparison, not a certified life-cycle assessment or a claim of product superiority.",
+    "Containers are reused sequentially to their stated maximum life; purchases are a minimum, not a peak fleet requirement.",
+    "One wash is charged for every reusable service use, including the final use. Change the input factors if that convention is unsuitable.",
+    "Unused capacity receives no resale, emissions credit, or allocation to future services.",
+    "Loss, return logistics, transport, storage and end-of-life are excluded unless included explicitly in supplied factors and the declared boundary.",
+    "No currency conversion, inflation, discounting, dynamic return rates, or persistent crossover claim is modeled.",
+    "The user must establish equivalent service and comparable factor boundaries; provenance is recorded, not verified by this tool.",
+    "Negative reusable-minus-single-use differences mean lower modeled cost or emissions at this declared service count only."
+  ],
+  "name": "Hypothetical reusable container procurement",
+  "numeric_representation": {
+    "authoritative": "exact (canonical integer or numerator/denominator string)",
+    "decimal": "6 fractional digits, round half to even; small nonzero values may display as zero"
+  },
+  "provenance": {
+    "description": "All factors are invented arithmetic examples, not observations, supplier quotes, or values from the context references.",
+    "kind": "hypothetical",
+    "sources": []
+  },
+  "report_schema_version": 1,
+  "reusable_sensitivity": [
+    {
+      "components": {
+        "acquisition_cost": {
+          "decimal": "400.000000",
+          "exact": "400",
+          "unit": "USD"
+        },
+        "embodied_emissions": {
+          "decimal": "80.000000",
+          "exact": "80",
+          "unit": "kg CO2e"
+        },
+        "washing_cost": {
+          "decimal": "50.000000",
+          "exact": "50",
+          "unit": "USD"
+        },
+        "washing_emissions": {
+          "decimal": "10.000000",
+          "exact": "10",
+          "unit": "kg CO2e"
+        }
+      },
+      "containers_purchased": 40,
+      "cost": {
+        "decimal": "450.000000",
+        "exact": "450",
+        "unit": "USD"
+      },
+      "cost_per_service": {
+        "decimal": "0.450000",
+        "exact": "9/20",
+        "unit": "USD/service use"
+      },
+      "difference_reusable_minus_single_use": {
+        "cost": {
+          "decimal": "300.000000",
+          "exact": "300",
+          "unit": "USD"
+        },
+        "cost_per_service": {
+          "decimal": "0.300000",
+          "exact": "3/10",
+          "unit": "USD/service use"
+        },
+        "emissions": {
+          "decimal": "40.000000",
+          "exact": "40",
+          "unit": "kg CO2e"
+        },
+        "emissions_per_service": {
+          "decimal": "0.040000",
+          "exact": "1/25",
+          "unit": "kg CO2e/service use"
+        }
+      },
+      "emissions": {
+        "decimal": "90.000000",
+        "exact": "90",
+        "unit": "kg CO2e"
+      },
+      "emissions_per_service": {
+        "decimal": "0.090000",
+        "exact": "9/100",
+        "unit": "kg CO2e/service use"
+      },
+      "lifespan_service_uses": 25,
+      "unused_service_capacity": 0
+    },
+    {
+      "components": {
+        "acquisition_cost": {
+          "decimal": "100.000000",
+          "exact": "100",
+          "unit": "USD"
+        },
+        "embodied_emissions": {
+          "decimal": "20.000000",
+          "exact": "20",
+          "unit": "kg CO2e"
+        },
+        "washing_cost": {
+          "decimal": "50.000000",
+          "exact": "50",
+          "unit": "USD"
+        },
+        "washing_emissions": {
+          "decimal": "10.000000",
+          "exact": "10",
+          "unit": "kg CO2e"
+        }
+      },
+      "containers_purchased": 10,
+      "cost": {
+        "decimal": "150.000000",
+        "exact": "150",
+        "unit": "USD"
+      },
+      "cost_per_service": {
+        "decimal": "0.150000",
+        "exact": "3/20",
+        "unit": "USD/service use"
+      },
+      "difference_reusable_minus_single_use": {
+        "cost": {
+          "decimal": "0.000000",
+          "exact": "0",
+          "unit": "USD"
+        },
+        "cost_per_service": {
+          "decimal": "0.000000",
+          "exact": "0",
+          "unit": "USD/service use"
+        },
+        "emissions": {
+          "decimal": "-20.000000",
+          "exact": "-20",
+          "unit": "kg CO2e"
+        },
+        "emissions_per_service": {
+          "decimal": "-0.020000",
+          "exact": "-1/50",
+          "unit": "kg CO2e/service use"
+        }
+      },
+      "emissions": {
+        "decimal": "30.000000",
+        "exact": "30",
+        "unit": "kg CO2e"
+      },
+      "emissions_per_service": {
+        "decimal": "0.030000",
+        "exact": "3/100",
+        "unit": "kg CO2e/service use"
+      },
+      "lifespan_service_uses": 100,
+      "unused_service_capacity": 0
+    }
+  ],
+  "service_uses": 1000,
+  "single_use": {
+    "containers_purchased": 1000,
+    "cost": {
+      "decimal": "150.000000",
+      "exact": "150",
+      "unit": "USD"
+    },
+    "cost_per_service": {
+      "decimal": "0.150000",
+      "exact": "3/20",
+      "unit": "USD/service use"
+    },
+    "emissions": {
+      "decimal": "50.000000",
+      "exact": "50",
+      "unit": "kg CO2e"
+    },
+    "emissions_per_service": {
+      "decimal": "0.050000",
+      "exact": "1/20",
+      "unit": "kg CO2e/service use"
+    }
+  },
+  "system_boundary": "Hypothetical equivalent service. Acquisition cost and embodied GHG per purchased container, plus one reusable wash per service. No transport, storage, loss, return logistics or end-of-life. No credit for unused capacity.",
+  "tool": {
+    "name": "circular-economy-lab",
+    "version": "0.4.0"
+  }
+}
