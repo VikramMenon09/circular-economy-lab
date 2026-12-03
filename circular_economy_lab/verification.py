@@ -18,7 +18,7 @@ from .report import build_report
 from .wash_sensitivity import build_wash_report
 
 MAX_REPORT_BYTES = 5_000_000
-SUPPORTED_PRODUCER_VERSIONS = ("0.4.0", "0.5.0")
+SUPPORTED_PRODUCER_VERSIONS = ("0.4.0", "0.5.0", "0.6.0")
 
 
 def _read_report(raw: bytes) -> dict:

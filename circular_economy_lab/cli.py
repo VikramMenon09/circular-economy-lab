@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 from . import __version__
+from .bundle import build_reproduction_bundle
 from .files import publish_new, read_bounded, read_input
 from .demand_sensitivity import build_demand_report, encode_demand_report
 from .demand_text import encode_demand_text_report
@@ -53,6 +54,17 @@ def main(argv: list[str] | None = None) -> int:
     verification = commands.add_parser(
         "verify-report", help="Recompute a saved JSON report from its embedded inputs, offline"
     )
+    bundle = commands.add_parser(
+        "bundle-report", help="Verify a saved JSON report and package its original inputs for replay"
+    )
+    bundle.add_argument(
+        "input", type=Path,
+        help="Saved JSON comparison or sensitivity report (at most 5,000,000 bytes)",
+    )
+    bundle.add_argument(
+        "--output", type=Path, required=True,
+        help="New-only ZIP archive path; required, with an existing parent directory",
+    )
     for command in (comparison, sensitivity, demand, verification):
         command.add_argument(
             "input", type=Path,
@@ -82,9 +94,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         raw = (
             read_bounded(arguments.input, MAX_REPORT_BYTES)
-            if arguments.command == "verify-report" else read_input(arguments.input)
+            if arguments.command in ("verify-report", "bundle-report") else read_input(arguments.input)
         )
-        if arguments.command == "verify-report":
+        if arguments.command == "bundle-report":
+            payload = build_reproduction_bundle(raw)
+        elif arguments.command == "verify-report":
             receipt = verify_report(raw)
             payload = (
                 encode_verification_text(receipt)

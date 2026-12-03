@@ -10,7 +10,7 @@ python3 -m circular_economy_lab verify-report comparison-report.json --format te
 
 The installed `circular-economy-lab verify-report` command accepts the same arguments. JSON is the default receipt format. To verify a grid report, pass its saved JSON file; its base and grid inputs are already embedded, so no separate source files are needed. Original inputs, citations and files named in metadata are never fetched or opened.
 
-The command accepts JSON reports made with declared producer versions **0.4.0 and 0.5.0**, using report schema 1. These versions share the same model, source validation, report builders and original report renderers. Earlier or unknown producer versions are rejected; future compatibility needs an explicit review. A version label is a declaration, not proof of which software or person produced the file. Plain-text review views and verification receipts are not accepted as calculation reports.
+The command accepts JSON reports made with declared producer versions **0.4.0, 0.5.0 and 0.6.0**, using report schema 1. These versions share the same model, source validation, report builders and original report renderers. Earlier or unknown producer versions are rejected; future compatibility needs an explicit review. A version label is a declaration, not proof of which software or person produced the file. Plain-text review views and verification receipts are not accepted as calculation reports.
 
 ## What a successful receipt establishes
 
@@ -39,6 +39,6 @@ Valid reports exit with status 0. Invalid, altered, unsupported or unreadable re
 
 `verification.verify_report(raw: bytes)` returns the deterministic receipt or raises `InputError`. `MAX_REPORT_BYTES` is 5,000,000; `SUPPORTED_PRODUCER_VERSIONS` is an explicit tuple. Use the normal builders to create calculation reports. `encode_report(receipt)` encodes JSON, and `verification_text.encode_verification_text(receipt)` renders the trusted in-memory receipt without recomputing it or reading an untrusted receipt document.
 
-The file layer's `read_bounded(path, maximum_bytes)` reads one regular file under a positive integer byte cap, checking both stat size and actual bytes read. `read_input(path)` still applies the original 64 KiB source cap. The CLI supplies the report cap only to `verify-report`.
+The file layer's `read_bounded(path, maximum_bytes)` reads one regular file under a positive integer byte cap, checking both stat size and actual bytes read. `read_input(path)` still applies the original 64 KiB source cap. The CLI supplies the report cap to `verify-report` and [the verified bundle command](BUNDLES.md).
 
 When accepting another producer version, first verify the historical source/report contract and capture real historical reports. Test each report kind against the current reconstruction, preserving types and all content. The [pinned 0.4.0 fixtures](../tests/fixtures/v0.4.0/README.md) protect this contract in the unit suite and installed-command CI check; their bytes and source identities are fixed independently of the current builders. Never relax the full comparison or accept arbitrary version strings to make an old report pass. Model changes require a separately specified compatibility decision.

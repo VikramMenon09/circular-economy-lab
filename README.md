@@ -10,6 +10,8 @@ Version 0.4.0 adds [independent demand comparisons](docs/DEMAND_SENSITIVITY.md).
 
 Version 0.5.0 adds [offline report verification](docs/VERIFICATION.md). Check a saved JSON comparison or sensitivity report against its embedded original inputs, including reports from version 0.4.0. Results, units, hashes or metadata that disagree with a complete recomputation are rejected. A successful receipt establishes internal reproducibility, not the truth or authenticity of supplied assumptions.
 
+Version 0.6.0 adds [verified reproduction bundles](docs/BUNDLES.md). Package a saved report, its exact original inputs, verification receipt and replay instructions in one deterministic ZIP. Another researcher can recover the assumptions without manually extracting strings from a report. Altered reports are rejected before bundling, and existing output files are preserved.
+
 ## Run the example
 
 Python 3.11 or newer is required. There are no runtime dependencies or network requests.
@@ -21,10 +23,11 @@ python3 -m circular_economy_lab compare examples/hypothetical-packaging.json --f
 python3 -m circular_economy_lab wash-sensitivity examples/hypothetical-packaging.json examples/hypothetical-wash-grid.json --format text --output wash-review.txt
 python3 -m circular_economy_lab demand-sensitivity examples/hypothetical-demand-packaging.json examples/hypothetical-demand-grid.json --format text --output demand-review.txt
 python3 -m circular_economy_lab verify-report comparison-report.json --format text --output verification-review.txt
+python3 -m circular_economy_lab bundle-report comparison-report.json --output comparison-bundle.zip
 python3 -m unittest discover -s tests -v
 ```
 
-The first command prints deterministic JSON. The next two save a JSON report and a plain-text review report. The fourth saves an 18-case wash sensitivity review; the fifth saves a 10-case demand review. Both sensitivity reports retain their two original inputs. The sixth verifies the saved JSON comparison and writes a readable receipt. Every `--output` command refuses an existing destination, including a symlink or an alias of an input. Choose another filename for subsequent reports. Inputs are never modified by the program. JSON remains the default; `--format json` selects it explicitly.
+The first command prints deterministic JSON. The next two save a JSON report and a plain-text review report. The fourth saves an 18-case wash sensitivity review; the fifth saves a 10-case demand review. Both sensitivity reports retain their two original inputs. The sixth verifies the saved JSON comparison and writes a readable receipt. The seventh packages it with its original inputs for replay. Every `--output` command refuses an existing destination, including a symlink or an alias of an input. Choose another filename for subsequent reports. Inputs are never modified by the program. Reports and verification receipts default to JSON; `--format json` selects it explicitly. `bundle-report` requires `--output` and always creates a ZIP.
 
 To use the installed console command in a virtual environment:
 

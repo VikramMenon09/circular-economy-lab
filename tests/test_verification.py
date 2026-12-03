@@ -110,13 +110,13 @@ class VerificationTests(unittest.TestCase):
         with self.assertRaises(InputError):
             verification.verify_report(encoded(report))
 
-    def test_all_three_report_types_and_both_supported_versions_have_exact_receipts(self):
-        self.assertEqual(verification.SUPPORTED_PRODUCER_VERSIONS, ("0.4.0", "0.5.0"))
+    def test_all_three_report_types_and_supported_versions_have_exact_receipts(self):
+        self.assertEqual(verification.SUPPORTED_PRODUCER_VERSIONS, ("0.4.0", "0.5.0", "0.6.0"))
         for kind, report in reports().items():
             sources = [("base", BASE_RAW)]
             if kind != "comparison":
                 sources.append(("grid", WASH_RAW if kind == "wash_sensitivity" else DEMAND_RAW))
-            for version in ("0.4.0", "0.5.0"):
+            for version in ("0.4.0", "0.5.0", "0.6.0"):
                 raw = encoded(producer(report, version))
                 with self.subTest(kind=kind, producer=version):
                     expected = {
@@ -265,7 +265,7 @@ class VerificationTests(unittest.TestCase):
             changed = deepcopy(original)
             changed["tool"]["name"] = name
             self.reject(changed)
-        for version in (None, [], {}, True, 4, "0.3.0", "0.6.0", "0.4.0 ", "0.5.0-dev"):
+        for version in (None, [], {}, True, 4, "0.3.0", "0.7.0", "0.4.0 ", "0.5.0-dev"):
             changed = deepcopy(original)
             changed["tool"]["version"] = version
             self.reject(changed)
@@ -280,7 +280,7 @@ class VerificationTests(unittest.TestCase):
                 changed = deepcopy(original)
                 changed["base"] = value
                 self.reject(changed)
-            for version in ("0.4.0", "0.5.0"):
+            for version in ("0.4.0", "0.5.0", "0.6.0"):
                 changed = producer(original, version)
                 changed["base"]["tool"]["version"] = "0.5.0" if version == "0.4.0" else "0.4.0"
                 self.reject(changed)
