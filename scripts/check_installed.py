@@ -9,6 +9,7 @@ import subprocess
 import sys
 import sysconfig
 import tempfile
+from zipfile import ZipFile
 
 import circular_economy_lab
 
@@ -281,6 +282,90 @@ with tempfile.TemporaryDirectory() as directory:
         assert receipt["report"]["bytes"] == len(raw)
         assert receipt["report"]["type"] == ("comparison" if name == "comparison" else name + "_sensitivity")
         assert frozen.read_bytes() == raw
+    bundle_sources = [report_path, parent / "wash-report.json", parent / "demand-report.json"]
+    bundle_sources.extend(root / "tests/fixtures/v0.4.0" / (name + ".json") for name in historical)
+    historical_bundle_sha256 = {}
+    for index, source in enumerate(bundle_sources):
+        original_report = source.read_bytes()
+        original_data = json.loads(original_report)
+        report_type = original_data.get("report_type", "comparison")
+        operation = {
+            "comparison": "compare", "wash_sensitivity": "wash-sensitivity",
+            "demand_sensitivity": "demand-sensitivity",
+        }[report_type]
+        input_names = ["inputs/base.json"] + ([] if report_type == "comparison" else ["inputs/grid.json"])
+        replay_command = ["circular-economy-lab", operation, *input_names, "--output", "replayed-report.json"]
+        target = parent / f"bundle-{index}.zip"
+        module_target = parent / f"module-bundle-{index}.zip"
+        saved = subprocess.run(
+            [command, "bundle-report", str(source), "--output", str(target)],
+            cwd=parent, env=environment, capture_output=True, check=True, timeout=10,
+        )
+        module = subprocess.run(
+            [sys.executable, "-I", "-m", "circular_economy_lab", "bundle-report", str(source),
+             "--output", str(module_target)],
+            cwd=parent, env=environment, capture_output=True, check=True, timeout=10,
+        )
+        assert saved.stdout == module.stdout == b""
+        assert target.read_bytes() == module_target.read_bytes()
+        if original_data["tool"]["version"] == "0.4.0":
+            historical_bundle_sha256[report_type] = hashlib.sha256(target.read_bytes()).hexdigest()
+        with ZipFile(target) as archive:
+            assert archive.namelist() == ["report.json", *input_names, "verification.json", "README.txt", "manifest.json"]
+            assert archive.testzip() is None
+            assert archive.read("report.json") == original_report
+            manifest = json.loads(archive.read("manifest.json"))
+            assert manifest["replay"]["command"] == replay_command
+            assert manifest["report"]["sha256"] == hashlib.sha256(original_report).hexdigest()
+            assert manifest["report"]["producer_version"] == original_data["tool"]["version"]
+            assert [item["path"] for item in manifest["files"]] == archive.namelist()[:-1]
+            for item in manifest["files"]:
+                content = archive.read(item["path"])
+                assert item["bytes"] == len(content)
+                assert item["sha256"] == hashlib.sha256(content).hexdigest()
+            base_data = original_data if report_type == "comparison" else original_data["base"]
+            assert archive.read(input_names[0]) == base_data["input"]["original_json"].encode("utf-8")
+            if len(input_names) == 2:
+                assert archive.read(input_names[1]) == original_data["grid_input"]["original_json"].encode("utf-8")
+        # Extract this inspected, fixed-name archive into a fresh directory, then
+        # exercise the documented replay command from the installed distribution.
+        replay_directory = parent / f"replay-{index}"
+        subprocess.run(
+            [sys.executable, "-I", "-m", "zipfile", "-e", str(target), str(replay_directory)],
+            cwd=parent, env=environment, capture_output=True, check=True, timeout=10,
+        )
+        subprocess.run(
+            [command, *replay_command[1:]], cwd=replay_directory, env=environment,
+            capture_output=True, check=True, timeout=10,
+        )
+        replayed = json.loads((replay_directory / "replayed-report.json").read_bytes())
+        assert replayed["tool"]["version"] == circular_economy_lab.__version__
+        replayed["tool"]["version"] = original_data["tool"]["version"]
+        if "base" in replayed:
+            replayed["base"]["tool"]["version"] = original_data["base"]["tool"]["version"]
+        assert replayed == original_data
+        assert (replay_directory / "report.json").read_bytes() == original_report
+        refused = subprocess.run(
+            [command, "bundle-report", str(source), "--output", str(target)],
+            cwd=parent, env=environment, capture_output=True, check=False, timeout=10,
+        )
+        assert refused.returncode == 1
+        assert target.read_bytes() == module_target.read_bytes()
+        assert source.read_bytes() == original_report
+    altered_path = parent / "altered-report.json"
+    altered = json.loads(report_path.read_bytes())
+    altered["single_use"]["cost"]["exact"] = "0"
+    altered_path.write_text(json.dumps(altered), encoding="utf-8")
+    rejected_bundle = parent / "rejected-bundle.zip"
+    rejected = subprocess.run(
+        [command, "bundle-report", str(altered_path), "--output", str(rejected_bundle)],
+        cwd=parent, env=environment, capture_output=True, check=False, timeout=10,
+    )
+    assert rejected.returncode == 1 and rejected.stdout == b""
+    assert b"Traceback" not in rejected.stderr and not rejected_bundle.exists()
+    # Retain comparable receipts in each CI job to check ZIP identity across
+    # supported Python versions and runner operating systems at publication.
+    print(json.dumps({"historical_bundle_sha256": historical_bundle_sha256}, sort_keys=True))
 print(
-    "Installed CLI: compare/wash-sensitivity/demand-sensitivity JSON/text agreement, exact results, source replay, deterministic output, overwrite refusal; verify-report receipts, changed-result rejection and pinned historical 0.4.0 compatibility passed."
+    "Installed CLI: compare/wash-sensitivity/demand-sensitivity JSON/text agreement, exact results, source replay, deterministic output, overwrite refusal; verify-report receipts, changed-result rejection and pinned historical 0.4.0 compatibility; bundle-report exact ZIP members, hashes, deterministic console/module agreement, current/historical replay and altered-report rejection passed."
 )

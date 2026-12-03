@@ -27,7 +27,7 @@ This is a **plain-text** format, not Markdown, HTML or CSV. Its literal-string c
 
 ## Recover the exact source input
 
-The final appendix is headed `ORIGINAL INPUT - ONE ESCAPED JSON STRING (UNWRAPPED)`. Its final line is one complete JSON string containing the original UTF-8 input, including whitespace and numeric spelling. For a `compare` text report produced by versions 0.2.0 through 0.5.0:
+The final appendix is headed `ORIGINAL INPUT - ONE ESCAPED JSON STRING (UNWRAPPED)`. Its final line is one complete JSON string containing the original UTF-8 input, including whitespace and numeric spelling. For a `compare` text report produced by versions 0.2.0 through 0.6.0:
 
 ```python
 import hashlib
