@@ -1,6 +1,6 @@
 # Reproduce a report from a portable bundle
 
-Version 0.6.0 adds `bundle-report`: verify a saved JSON calculation report and package its original inputs for another researcher to inspect, rerun or edit. It accepts comparison, washing-sensitivity and demand-sensitivity reports from the explicitly supported versions 0.4.0, 0.5.0 and 0.6.0.
+Version 0.6.0 adds `bundle-report`: verify a saved JSON calculation report and package its original inputs for another researcher to inspect, rerun or edit. It accepts comparison, washing-sensitivity and demand-sensitivity reports from the explicitly supported versions 0.4.0, 0.5.0, 0.6.0 and 0.7.0.
 
 The command first performs the complete [offline verification](VERIFICATION.md). Changed results, source hashes, units, notes, types or unsupported producer versions fail before an archive is constructed. Success establishes internal reproducibility; it does not authenticate the report or establish that its factors are measured or scientifically comparable.
 

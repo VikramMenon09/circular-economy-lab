@@ -1,0 +1,87 @@
+# Export verified report quantities to CSV
+
+Version 0.7.0 adds `export-csv`: a numeric companion for comparison, washing-sensitivity and demand-sensitivity JSON reports. It verifies the entire saved report against its embedded original inputs before producing any rows. Researchers and procurement teams can compare the quantities in a table without manually extracting nested JSON.
+
+**Retain the original JSON with the CSV.** The CSV deliberately omits names, boundary descriptions, citations, provenance prose, source text and model notes. Those are necessary to interpret the quantities. CSV is not a standalone research report or a substitute for a [reproduction bundle](BUNDLES.md).
+
+```sh
+python3 -m circular_economy_lab compare examples/hypothetical-packaging.json --output comparison-report.json
+python3 -m circular_economy_lab export-csv comparison-report.json --output comparison-quantities.csv
+
+python3 -m circular_economy_lab wash-sensitivity examples/hypothetical-packaging.json examples/hypothetical-wash-grid.json --output wash-report.json
+python3 -m circular_economy_lab export-csv wash-report.json --output wash-quantities.csv
+
+python3 -m circular_economy_lab demand-sensitivity examples/hypothetical-demand-packaging.json examples/hypothetical-demand-grid.json --output demand-report.json
+python3 -m circular_economy_lab export-csv demand-report.json --output demand-quantities.csv
+```
+
+The installed `circular-economy-lab export-csv` command accepts the same arguments. Omit `--output` to print CSV to stdout. This command always emits CSV and has no `--format` option. Its input must be a saved calculation report, not a base-input file, text view, verification receipt or ZIP.
+
+## Schema 1
+
+There are exactly seventeen columns, in this order:
+
+```text
+csv_schema_version,report_type,producer_version,exporter_version,scope,case_id,service_uses,lifespan_service_uses,metric,value_exact,value_decimal,unit,report_sha256,base_input_sha256,grid_input_sha256,base_provenance_kind,grid_provenance_kind
+```
+
+| Column | Meaning |
+| --- | --- |
+| `csv_schema_version` | `1`; this is a separate CSV schema, not the JSON report schema. |
+| `report_type` | `comparison`, `wash_sensitivity` or `demand_sensitivity`. |
+| `producer_version`, `exporter_version` | Declared report producer and current exporter, with a literal `v` prefix, such as `v0.7.0`. |
+| `scope` | `base_single_use`, `base_reusable`, `wash_case` or `demand_case`. |
+| `case_id` | `0` for base single-use; one-based declared lifespan position for base reusable; the original stored case ID for sensitivity rows. IDs are local to a scope and report. |
+| `service_uses` | Base demand for base/wash rows, or the actual varied demand for a demand case. |
+| `lifespan_service_uses` | The row's declared reusable lifespan; blank only for base single-use. A demand case's matching single-use rows retain its lifespan context. |
+| `metric` | A fixed label from the groups below, never a supplied case name. |
+| `value_exact` | Literal `exact:` followed by the canonical integer or rational, such as `exact:-2/3`. Strip the prefix before parsing it as a fraction. |
+| `value_decimal` | The report's signed six-place, half-even rounded decimal token; integer counts use six zero decimal places. No float recalculation. |
+| `unit` | Validated currency identifier or model-generated unit, including `containers` and `service uses` for counts. |
+| `report_sha256`, `base_input_sha256`, `grid_input_sha256` | Literal `sha256:` followed by a lowercase hex digest of the exact saved report or original embedded input bytes. The grid value is blank for comparison reports. |
+| `base_provenance_kind`, `grid_provenance_kind` | The validated `hypothetical` or `user_supplied` declaration. The grid value is blank for comparison reports. Neither label establishes scientific validity. |
+
+In a sensitivity report, base rows also carry the parent report's grid hash and provenance kind for context; those original base quantities do not depend on the grid.
+
+The combination of report hash, scope, case ID and metric identifies a row. Reformatting otherwise valid outer JSON changes the report hash and CSV, while unchanged embedded input bytes keep their source hashes.
+
+Rows appear in this order:
+
+1. Original base single-use: `single_use.containers_purchased`, then `single_use.cost`, `single_use.emissions`, `single_use.cost_per_service`, `single_use.emissions_per_service`.
+2. Original base reusable, in declared lifespan order: `reusable.containers_purchased`, `reusable.unused_service_capacity`; the same four quantity suffixes under `reusable.`; `components.acquisition_cost`, `components.washing_cost`, `components.embodied_emissions`, `components.washing_emissions`; then the four quantity suffixes under `difference_reusable_minus_single_use.`.
+3. Sensitivity cases, in original case order. A wash case begins with `wash_cost_per_use` and `wash_kg_co2e_per_use`, includes the fourteen reusable rows above, and ends with the four quantity suffixes under `difference_from_base_same_lifespan.`. A demand case includes five matching single-use rows followed by fourteen reusable rows.
+
+Every report includes its original base exactly once, even when its demand or washing assumptions are absent from the varied grid. With L base lifespans, there are `5 + 14L` base rows, plus twenty rows per wash case or nineteen per demand case. The supplied examples produce 33, 393 and 223 rows respectively, excluding the header.
+
+Do not sum alternative cases as though they were successive periods. Do not add totals to their components or per-service values. Signed differences retain the JSON meaning: reusable minus single-use at the same demand, or a wash case minus the original reusable case at the same lifespan. A negative difference is not a general product recommendation or persistent break-even claim.
+
+## Exact values and spreadsheet import
+
+The output is ASCII-compatible UTF-8 without a BOM, comma separated, with every cell quoted and CRLF record endings. Identical verified report bytes produce identical CSV bytes with the same exporter version. The format uses Python's [standard CSV writer](https://docs.python.org/3/library/csv.html).
+
+The `exact:`, `sha256:` and `v` prefixes preserve literal identity instead of inviting spreadsheet fraction, date or numeric inference. Import the exact-value, hash and version columns as text. `value_decimal` is convenient for plotting, but spreadsheet import settings and numeric precision still matter. A small nonzero exact value can round to `0.000000`, and large values can exceed spreadsheet precision. Use the exact string for reproducible arithmetic:
+
+```python
+import csv
+from fractions import Fraction
+
+with open("comparison-quantities.csv", encoding="utf-8", newline="") as source:
+    for row in csv.DictReader(source):
+        token = row["value_exact"]
+        if not token.startswith("exact:"):
+            raise ValueError("Expected a schema-1 exact token")
+        exact_value = Fraction(token[len("exact:"):])
+        # Use exact_value with the row's metric, unit and scenario context.
+```
+
+[OWASP's CSV injection guidance](https://community.owasp.org/attacks/CSV_Injection) explains why quoting arbitrary text does not make it safe for every spreadsheet. This exporter excludes free-form supplied text entirely. It emits fixed labels, verified numeric tokens, prefixed identities, allowlisted provenance kinds and strictly validated currency identifiers. Negative decimal tokens contain only a sign, digits and a decimal point. This is a narrow numeric export contract, not a general sanitizer for other CSV files or a guarantee about every spreadsheet's import behavior. Do not append untrusted report names or citation text and assume this contract still applies.
+
+## Verification, bounds and failures
+
+The command accepts declared producer versions 0.4.0, 0.5.0, 0.6.0 and 0.7.0, using the unchanged model and report schema 1. Complete [report verification](VERIFICATION.md) rejects altered quantities, units, counts, order, hashes or metadata. It establishes internal reproducibility, not source authenticity, empirical truth or who produced the report. There are no network requests, new factors or new calculations.
+
+The input report and encoded CSV each have an inclusive 5,000,000-byte cap. Input and case-count limits also apply during reconstruction. Output is computed and checked completely before publication. Valid input can still fail if its CSV exceeds the output cap; no partial file is saved.
+
+`--output` requires a new path with an existing parent directory. Existing files, symlinks, aliases of the source and competing destinations are never replaced. Invalid input or ordinary failed publication exits with status 1 and a concise stderr message; argument errors use status 2. Successful output uses status 0. Stdout is a normal stream, and shell redirection can truncate a destination before the program starts; use `--output` for the exclusive-publication guarantee.
+
+Python callers can use `csv_export.export_report_csv(raw: bytes) -> bytes`; invalid input or an oversized export raises `InputError`. The API verifies the same immutable byte snapshot from which it extracts values. `CSV_COLUMNS` declares the column order and `MAX_CSV_BYTES` declares the cap. Original files are not modified.
