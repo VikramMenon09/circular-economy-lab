@@ -7,6 +7,7 @@ import sys
 
 from . import __version__
 from .bundle import build_reproduction_bundle
+from .csv_export import export_report_csv
 from .files import publish_new, read_bounded, read_input
 from .demand_sensitivity import build_demand_report, encode_demand_report
 from .demand_text import encode_demand_text_report
@@ -65,6 +66,17 @@ def main(argv: list[str] | None = None) -> int:
         "--output", type=Path, required=True,
         help="New-only ZIP archive path; required, with an existing parent directory",
     )
+    csv_export = commands.add_parser(
+        "export-csv", help="Verify a saved JSON report and export a numeric CSV companion"
+    )
+    csv_export.add_argument(
+        "input", type=Path,
+        help="Saved JSON comparison or sensitivity report (at most 5,000,000 bytes)",
+    )
+    csv_export.add_argument(
+        "--output", type=Path,
+        help="New-only CSV path; defaults to stdout; retain the original JSON for assumptions",
+    )
     for command in (comparison, sensitivity, demand, verification):
         command.add_argument(
             "input", type=Path,
@@ -94,9 +106,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         raw = (
             read_bounded(arguments.input, MAX_REPORT_BYTES)
-            if arguments.command in ("verify-report", "bundle-report") else read_input(arguments.input)
+            if arguments.command in ("verify-report", "bundle-report", "export-csv")
+            else read_input(arguments.input)
         )
-        if arguments.command == "bundle-report":
+        if arguments.command == "export-csv":
+            payload = export_report_csv(raw)
+        elif arguments.command == "bundle-report":
             payload = build_reproduction_bundle(raw)
         elif arguments.command == "verify-report":
             receipt = verify_report(raw)

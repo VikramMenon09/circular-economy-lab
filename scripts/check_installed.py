@@ -1,7 +1,9 @@
 """Exercise the installed distribution from outside the source checkout."""
 
+import csv
 import hashlib
 import importlib.metadata
+import io
 import json
 import os
 from pathlib import Path
@@ -363,9 +365,61 @@ with tempfile.TemporaryDirectory() as directory:
     )
     assert rejected.returncode == 1 and rejected.stdout == b""
     assert b"Traceback" not in rejected.stderr and not rejected_bundle.exists()
+    historical_csv_sha256 = {}
+    for index, source in enumerate(bundle_sources):
+        original_report = source.read_bytes()
+        data = json.loads(original_report)
+        kind = data.get("report_type", "comparison")
+        base = data if kind == "comparison" else data["base"]
+        target = parent / f"quantities-{index}.csv"
+        saved = subprocess.run(
+            [command, "export-csv", str(source), "--output", str(target)],
+            cwd=parent, env=environment, capture_output=True, check=True, timeout=10,
+        )
+        module = subprocess.run(
+            [sys.executable, "-I", "-m", "circular_economy_lab", "export-csv", str(source)],
+            cwd=parent, env=environment, capture_output=True, check=True, timeout=10,
+        )
+        payload = target.read_bytes()
+        assert saved.stdout == saved.stderr == module.stderr == b""
+        assert module.stdout == payload
+        rows = list(csv.DictReader(io.StringIO(payload.decode("ascii"), newline="")))
+        assert len(rows) == 5 + 14 * len(base["reusable_sensitivity"]) + (
+            0 if kind == "comparison" else len(data["cases"]) * (20 if kind == "wash_sensitivity" else 19)
+        )
+        for row in rows:
+            assert len(row) == 17
+            assert row["csv_schema_version"] == "1" and row["report_type"] == kind
+            assert row["report_sha256"] == "sha256:" + hashlib.sha256(original_report).hexdigest()
+            assert row["base_input_sha256"] == "sha256:" + base["input"]["sha256"]
+            assert row["grid_input_sha256"] == ("" if kind == "comparison" else "sha256:" + data["grid_input"]["sha256"])
+            assert row["producer_version"] == "v" + data["tool"]["version"]
+            assert row["exporter_version"] == "v" + circular_economy_lab.__version__
+            assert row["value_exact"].startswith("exact:")
+        if kind == "comparison":
+            total = next(row for row in rows if row["scope"] == "base_single_use" and row["metric"] == "single_use.cost")
+            assert (total["value_exact"], total["value_decimal"], total["unit"]) == ("exact:150", "150.000000", "USD")
+            difference = next(row for row in rows if row["scope"] == "base_reusable" and row["lifespan_service_uses"] == "100" and row["metric"] == "difference_reusable_minus_single_use.emissions")
+            assert (difference["value_exact"], difference["value_decimal"], difference["unit"]) == ("exact:-20", "-20.000000", "kg CO2e")
+        if data["tool"]["version"] == "0.4.0":
+            historical_csv_sha256[kind] = hashlib.sha256(payload).hexdigest()
+        refused = subprocess.run(
+            [command, "export-csv", str(source), "--output", str(target)],
+            cwd=parent, env=environment, capture_output=True, check=False, timeout=10,
+        )
+        assert refused.returncode == 1 and refused.stdout == b""
+        assert target.read_bytes() == payload and source.read_bytes() == original_report
+    rejected_csv = parent / "rejected.csv"
+    rejected = subprocess.run(
+        [command, "export-csv", str(altered_path), "--output", str(rejected_csv)],
+        cwd=parent, env=environment, capture_output=True, check=False, timeout=10,
+    )
+    assert rejected.returncode == 1 and rejected.stdout == b""
+    assert b"Traceback" not in rejected.stderr and not rejected_csv.exists()
     # Retain comparable receipts in each CI job to check ZIP identity across
     # supported Python versions and runner operating systems at publication.
     print(json.dumps({"historical_bundle_sha256": historical_bundle_sha256}, sort_keys=True))
+    print(json.dumps({"historical_csv_sha256": historical_csv_sha256}, sort_keys=True))
 print(
-    "Installed CLI: compare/wash-sensitivity/demand-sensitivity JSON/text agreement, exact results, source replay, deterministic output, overwrite refusal; verify-report receipts, changed-result rejection and pinned historical 0.4.0 compatibility; bundle-report exact ZIP members, hashes, deterministic console/module agreement, current/historical replay and altered-report rejection passed."
+    "Installed CLI: compare/wash-sensitivity/demand-sensitivity JSON/text agreement, exact results, source replay, deterministic output, overwrite refusal; verify-report receipts, changed-result rejection and pinned historical 0.4.0 compatibility; bundle-report exact ZIP members, hashes, deterministic console/module agreement, current/historical replay and altered-report rejection; export-csv current/historical row counts, identities, exact/decimal quantities, console/module agreement and altered-report rejection passed."
 )

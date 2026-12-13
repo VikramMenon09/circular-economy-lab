@@ -1,0 +1,118 @@
+"""Bounded numeric CSV companions for completely verified saved reports."""
+
+import csv
+from io import StringIO
+import json
+
+from . import __version__
+from .inputs import InputError
+from .verification import verify_report
+
+MAX_CSV_BYTES = 5_000_000
+CSV_COLUMNS = (
+    "csv_schema_version", "report_type", "producer_version", "exporter_version",
+    "scope", "case_id", "service_uses", "lifespan_service_uses", "metric",
+    "value_exact", "value_decimal", "unit", "report_sha256", "base_input_sha256",
+    "grid_input_sha256", "base_provenance_kind", "grid_provenance_kind",
+)
+_TOTALS = ("cost", "emissions", "cost_per_service", "emissions_per_service")
+_COMPONENTS = ("acquisition_cost", "washing_cost", "embodied_emissions", "washing_emissions")
+
+
+def _count(metric: str, value: int, unit: str) -> tuple[str, str, str, str]:
+    return metric, str(value), f"{value}.000000", unit
+
+
+def _quantity(metric: str, value: dict) -> tuple[str, str, str, str]:
+    # These exact/decimal/unit strings have passed full report reconstruction.
+    return metric, value["exact"], value["decimal"], value["unit"]
+
+
+def _single_use(result: dict):
+    yield _count("single_use.containers_purchased", result["containers_purchased"], "containers")
+    for name in _TOTALS:
+        yield _quantity(f"single_use.{name}", result[name])
+
+
+def _reusable(result: dict):
+    yield _count("reusable.containers_purchased", result["containers_purchased"], "containers")
+    yield _count("reusable.unused_service_capacity", result["unused_service_capacity"], "service uses")
+    for name in _TOTALS:
+        yield _quantity(f"reusable.{name}", result[name])
+    for name in _COMPONENTS:
+        yield _quantity(f"components.{name}", result["components"][name])
+    for name in _TOTALS:
+        yield _quantity(
+            f"difference_reusable_minus_single_use.{name}",
+            result["difference_reusable_minus_single_use"][name],
+        )
+
+
+def _wash_case(result: dict):
+    for name in ("wash_cost_per_use", "wash_kg_co2e_per_use"):
+        yield _quantity(name, result[name])
+    yield from _reusable(result)
+    for name in _TOTALS:
+        yield _quantity(
+            f"difference_from_base_same_lifespan.{name}",
+            result["difference_from_base_same_lifespan"][name],
+        )
+
+
+def export_report_csv(raw: bytes) -> bytes:
+    """Verify one saved report and return its deterministic numeric companion.
+
+    Free-form names, provenance prose, citations and embedded source text are
+    never emitted. Exact values and identities carry literal text prefixes;
+    decimal values retain the report's signed six-place numeric tokens. The
+    original JSON remains necessary for assumptions and source interpretation.
+    """
+    receipt = verify_report(raw)
+    # Reparse only the same immutable bytes that passed strict verification.
+    report = json.loads(raw.decode("utf-8"))
+    report_type = receipt["report"]["type"]
+    base = report if report_type == "comparison" else report["base"]
+    sensitivity = report_type != "comparison"
+    prefix = (
+        "1", report_type, "v" + receipt["report"]["producer_version"], "v" + __version__,
+    )
+    suffix = (
+        "sha256:" + receipt["report"]["sha256"],
+        "sha256:" + receipt["embedded_inputs"][0]["sha256"],
+        "sha256:" + receipt["embedded_inputs"][1]["sha256"] if sensitivity else "",
+        base["provenance"]["kind"],
+        report["grid_provenance"]["kind"] if sensitivity else "",
+    )
+    output = StringIO(newline="")
+    writer = csv.writer(output, delimiter=",", quoting=csv.QUOTE_ALL, lineterminator="\r\n")
+    writer.writerow(CSV_COLUMNS)
+
+    def emit(scope, case_id, service_uses, lifespan, quantities):
+        context = (scope, str(case_id), str(service_uses), str(lifespan))
+        for metric, exact, decimal, unit in quantities:
+            writer.writerow((*prefix, *context, metric, "exact:" + exact, decimal, unit, *suffix))
+
+    emit("base_single_use", 0, base["service_uses"], "", _single_use(base["single_use"]))
+    for index, result in enumerate(base["reusable_sensitivity"], 1):
+        emit(
+            "base_reusable", index, base["service_uses"], result["lifespan_service_uses"],
+            _reusable(result),
+        )
+    if report_type == "wash_sensitivity":
+        for result in report["cases"]:
+            emit(
+                "wash_case", result["case_id"], base["service_uses"],
+                result["lifespan_service_uses"], _wash_case(result),
+            )
+    elif report_type == "demand_sensitivity":
+        for result in report["cases"]:
+            context = (
+                "demand_case", result["case_id"], result["service_uses"],
+                result["lifespan_service_uses"],
+            )
+            emit(*context, _single_use(result["single_use"]))
+            emit(*context, _reusable(result))
+    payload = output.getvalue().encode("ascii")
+    if len(payload) > MAX_CSV_BYTES:
+        raise InputError(f"CSV export exceeds {MAX_CSV_BYTES} bytes")
+    return payload
