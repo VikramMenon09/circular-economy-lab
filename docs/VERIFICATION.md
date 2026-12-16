@@ -10,7 +10,9 @@ python3 -m circular_economy_lab verify-report comparison-report.json --format te
 
 The installed `circular-economy-lab verify-report` command accepts the same arguments. JSON is the default receipt format. To verify a grid report, pass its saved JSON file; its base and grid inputs are already embedded, so no separate source files are needed. Original inputs, citations and files named in metadata are never fetched or opened.
 
-The command accepts JSON reports made with declared producer versions **0.4.0, 0.5.0, 0.6.0 and 0.7.0**, using report schema 1. These versions share the same model, source validation, report builders and original report renderers. Earlier or unknown producer versions are rejected; future compatibility needs an explicit review. A version label is a declaration, not proof of which software or person produced the file. Plain-text review views and verification receipts are not accepted as calculation reports.
+The command accepts JSON reports made with declared producer versions **0.4.0, 0.5.0, 0.6.0, 0.7.0 and 0.8.0** for the original three report kinds, using report schema 1. These versions share the same model, source validation, report builders and original report renderers. Earlier or unknown producer versions are rejected; future compatibility needs an explicit review. A version label is a declaration, not proof of which software or person produced the file. Plain-text review views and verification receipts are not accepted as calculation reports.
+
+[Lifespan targets](LIFESPAN_TARGETS.md) require **0.8.0** on both the report and its nested base. The verifier recovers the single base input and recomputes all three minima and every boundary case. It rejects older labels even when both version fields agree. There is no grid input.
 
 ## What a successful receipt establishes
 

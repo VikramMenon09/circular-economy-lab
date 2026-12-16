@@ -6,7 +6,7 @@ import json
 
 from . import __version__
 from .inputs import InputError
-from .verification import verify_report
+from .verification import GRID_REPORT_TYPES, verify_report
 
 MAX_CSV_BYTES = 5_000_000
 CSV_COLUMNS = (
@@ -72,16 +72,16 @@ def export_report_csv(raw: bytes) -> bytes:
     report = json.loads(raw.decode("utf-8"))
     report_type = receipt["report"]["type"]
     base = report if report_type == "comparison" else report["base"]
-    sensitivity = report_type != "comparison"
+    has_grid = report_type in GRID_REPORT_TYPES
     prefix = (
         "1", report_type, "v" + receipt["report"]["producer_version"], "v" + __version__,
     )
     suffix = (
         "sha256:" + receipt["report"]["sha256"],
         "sha256:" + receipt["embedded_inputs"][0]["sha256"],
-        "sha256:" + receipt["embedded_inputs"][1]["sha256"] if sensitivity else "",
+        "sha256:" + receipt["embedded_inputs"][1]["sha256"] if has_grid else "",
         base["provenance"]["kind"],
-        report["grid_provenance"]["kind"] if sensitivity else "",
+        report["grid_provenance"]["kind"] if has_grid else "",
     )
     output = StringIO(newline="")
     writer = csv.writer(output, delimiter=",", quoting=csv.QUOTE_ALL, lineterminator="\r\n")
@@ -98,7 +98,23 @@ def export_report_csv(raw: bytes) -> bytes:
             "base_reusable", index, base["service_uses"], result["lifespan_service_uses"],
             _reusable(result),
         )
-    if report_type == "wash_sensitivity":
+    if report_type == "lifespan_targets":
+        demand = base["service_uses"]
+        for index, key in enumerate(("cost", "emissions", "both"), 1):
+            minimum = report["minimum_lifespan_service_uses"][key]
+            # A missing minimum must never become a zero-use lifespan.
+            metrics = [_count(f"{key}.attainable", int(minimum is not None), "indicator")]
+            if minimum is not None:
+                metrics.append(_count(
+                    f"{key}.minimum_lifespan", minimum, "service uses/container"
+                ))
+            emit("lifespan_target", index, demand, "", metrics)
+        for index, case in enumerate(report["boundary_cases"], 1):
+            emit(
+                "lifespan_boundary", index, demand, case["lifespan_service_uses"],
+                _reusable(case),
+            )
+    elif report_type == "wash_sensitivity":
         for result in report["cases"]:
             emit(
                 "wash_case", result["case_id"], base["service_uses"],

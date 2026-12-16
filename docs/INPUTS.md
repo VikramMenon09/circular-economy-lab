@@ -37,6 +37,10 @@ Saved reports default to private owner-only permissions: POSIX mode 0600, subjec
 
 Successful comparisons return exit status 0. Input or filesystem errors return 1 with a concise message on stderr. Argument syntax errors use argparse's exit status 2. Validation completes before any output staging begins. The program never opens the input for writing.
 
+## Lifespan targets use the base input alone
+
+`lifespan-targets BASE` accepts the same scenario. The declared sample lifespans stay in the original comparison. The [target calculation](LIFESPAN_TARGETS.md) derives the minimum across all whole lifespans from 1 through the fixed service count.
+
 ## Washing sensitivity uses a separate input
 
 The `wash-sensitivity` command accepts this base input plus a separate bounded grid. It does not add optional fields to the base schema or change `compare` behavior. See [the grid schema, reports and recovery contract](WASH_SENSITIVITY.md).

@@ -82,6 +82,26 @@ def _quantity(label: str, quantity: dict, *, signed: bool = False) -> str:
     )
 
 
+def _reusable_detail(case: dict) -> list[str]:
+    """One exact reusable case for either sampled or derived lifespans."""
+    return [
+        f"  Containers purchased: {case['containers_purchased']}",
+        f"  Unused service capacity: {case['unused_service_capacity']}",
+        *[_quantity(label, case[key]) for label, key in TOTAL_QUANTITIES],
+        "  Components:",
+        *[_quantity(label, case["components"][key]) for label, key in COMPONENT_QUANTITIES],
+        "  Differences (reusable minus single-use; positive means more):",
+        *[
+            _quantity(
+                f"Delta {label.lower()}",
+                case["difference_reusable_minus_single_use"][key],
+                signed=True,
+            )
+            for label, key in TOTAL_QUANTITIES
+        ],
+    ]
+
+
 def encode_text_report(report: dict) -> bytes:
     """Format build_report() output; exact quantities and schema remain unchanged."""
     source = json.loads(report["input"]["original_json"])
@@ -128,23 +148,7 @@ def encode_text_report(report: dict) -> bytes:
             [
                 "",
                 f"REUSABLE - L={case['lifespan_service_uses']} TOTAL USES PER CONTAINER",
-                f"  Containers purchased: {case['containers_purchased']}",
-                f"  Unused service capacity: {case['unused_service_capacity']}",
-                *[_quantity(label, case[key]) for label, key in TOTAL_QUANTITIES],
-                "  Components:",
-                *[
-                    _quantity(label, case["components"][key])
-                    for label, key in COMPONENT_QUANTITIES
-                ],
-                "  Differences (reusable minus single-use; positive means more):",
-                *[
-                    _quantity(
-                        f"Delta {label.lower()}",
-                        case["difference_reusable_minus_single_use"][key],
-                        signed=True,
-                    )
-                    for label, key in TOTAL_QUANTITIES
-                ],
+                *_reusable_detail(case),
             ]
         )
     lines.extend(["", "DECLARED FACTORS - INPUT DECIMAL STRINGS"])

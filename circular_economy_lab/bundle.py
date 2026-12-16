@@ -9,12 +9,13 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 from . import __version__
 from .inputs import InputError
 from .report import encode_report
-from .verification import verify_report
+from .verification import GRID_REPORT_TYPES, verify_report
 
 MAX_BUNDLE_BYTES = 6_000_000
 
 _COMMANDS = {
     "comparison": "compare",
+    "lifespan_targets": "lifespan-targets",
     "wash_sensitivity": "wash-sensitivity",
     "demand_sensitivity": "demand-sensitivity",
 }
@@ -34,7 +35,7 @@ _LIMITATIONS = (
 
 def _replay_command(report_type: str) -> list[str]:
     command = ["circular-economy-lab", _COMMANDS[report_type], "inputs/base.json"]
-    if report_type != "comparison":
+    if report_type in GRID_REPORT_TYPES:
         command.append("inputs/grid.json")
     return [*command, "--output", "replayed-report.json"]
 
@@ -44,7 +45,7 @@ def _readme(report_type: str, producer_version: str) -> bytes:
     command = " ".join(_replay_command(report_type))
     grid = (
         "inputs/grid.json preserves the exact original grid input bytes.\n"
-        if report_type != "comparison" else ""
+        if report_type in GRID_REPORT_TYPES else ""
     )
     return (
         "Circular Economy Lab reproduction bundle\n"
@@ -95,7 +96,7 @@ def build_reproduction_bundle(raw: bytes) -> bytes:
         ("report.json", "report", raw),
         ("inputs/base.json", "base", base["input"]["original_json"].encode("utf-8")),
     ]
-    if report_type != "comparison":
+    if report_type in GRID_REPORT_TYPES:
         entries.append((
             "inputs/grid.json", "grid", report["grid_input"]["original_json"].encode("utf-8")
         ))

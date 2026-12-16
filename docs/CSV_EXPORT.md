@@ -1,6 +1,6 @@
 # Export verified report quantities to CSV
 
-Version 0.7.0 adds `export-csv`: a numeric companion for comparison, washing-sensitivity and demand-sensitivity JSON reports. It verifies the entire saved report against its embedded original inputs before producing any rows. Researchers and procurement teams can compare the quantities in a table without manually extracting nested JSON.
+Version 0.7.0 adds `export-csv`: a numeric companion for comparison, washing-sensitivity and demand-sensitivity JSON reports. Version 0.8.0 adds [lifespan targets](LIFESPAN_TARGETS.md). The exporter verifies the entire saved report against its embedded original inputs before producing any rows. Researchers and procurement teams can compare the quantities in a table without manually extracting nested JSON.
 
 **Retain the original JSON with the CSV.** The CSV deliberately omits names, boundary descriptions, citations, provenance prose, source text and model notes. Those are necessary to interpret the quantities. CSV is not a standalone research report or a substitute for a [reproduction bundle](BUNDLES.md).
 
@@ -13,6 +13,9 @@ python3 -m circular_economy_lab export-csv wash-report.json --output wash-quanti
 
 python3 -m circular_economy_lab demand-sensitivity examples/hypothetical-demand-packaging.json examples/hypothetical-demand-grid.json --output demand-report.json
 python3 -m circular_economy_lab export-csv demand-report.json --output demand-quantities.csv
+
+python3 -m circular_economy_lab lifespan-targets examples/hypothetical-packaging.json --output targets.json
+python3 -m circular_economy_lab export-csv targets.json --output targets.csv
 ```
 
 The installed `circular-economy-lab export-csv` command accepts the same arguments. Omit `--output` to print CSV to stdout. This command always emits CSV and has no `--format` option. Its input must be a saved calculation report, not a base-input file, text view, verification receipt or ZIP.
@@ -28,18 +31,18 @@ csv_schema_version,report_type,producer_version,exporter_version,scope,case_id,s
 | Column | Meaning |
 | --- | --- |
 | `csv_schema_version` | `1`; this is a separate CSV schema, not the JSON report schema. |
-| `report_type` | `comparison`, `wash_sensitivity` or `demand_sensitivity`. |
+| `report_type` | `comparison`, `wash_sensitivity`, `demand_sensitivity` or `lifespan_targets`. |
 | `producer_version`, `exporter_version` | Declared report producer and current exporter, with a literal `v` prefix, such as `v0.7.0`. |
-| `scope` | `base_single_use`, `base_reusable`, `wash_case` or `demand_case`. |
-| `case_id` | `0` for base single-use; one-based declared lifespan position for base reusable; the original stored case ID for sensitivity rows. IDs are local to a scope and report. |
-| `service_uses` | Base demand for base/wash rows, or the actual varied demand for a demand case. |
-| `lifespan_service_uses` | The row's declared reusable lifespan; blank only for base single-use. A demand case's matching single-use rows retain its lifespan context. |
+| `scope` | `base_single_use`, `base_reusable`, `wash_case`, `demand_case`, `lifespan_target` or `lifespan_boundary`. |
+| `case_id` | `0` for base single-use; one-based declared lifespan position for base reusable; the original stored case ID for sensitivity rows. Target and boundary IDs are described below. IDs are local to a scope and report. |
+| `service_uses` | Base demand for base, wash and lifespan rows, or the actual varied demand for a demand case. |
+| `lifespan_service_uses` | The row's reusable lifespan, blank for base single-use and target summary rows. A demand case's matching single-use rows retain its lifespan context. |
 | `metric` | A fixed label from the groups below, never a supplied case name. |
 | `value_exact` | Literal `exact:` followed by the canonical integer or rational, such as `exact:-2/3`. Strip the prefix before parsing it as a fraction. |
 | `value_decimal` | The report's signed six-place, half-even rounded decimal token; integer counts use six zero decimal places. No float recalculation. |
 | `unit` | Validated currency identifier or model-generated unit, including `containers` and `service uses` for counts. |
-| `report_sha256`, `base_input_sha256`, `grid_input_sha256` | Literal `sha256:` followed by a lowercase hex digest of the exact saved report or original embedded input bytes. The grid value is blank for comparison reports. |
-| `base_provenance_kind`, `grid_provenance_kind` | The validated `hypothetical` or `user_supplied` declaration. The grid value is blank for comparison reports. Neither label establishes scientific validity. |
+| `report_sha256`, `base_input_sha256`, `grid_input_sha256` | Literal `sha256:` followed by a lowercase hex digest of the exact saved report or original embedded input bytes. The grid value is blank for comparison and lifespan target reports. |
+| `base_provenance_kind`, `grid_provenance_kind` | The validated `hypothetical` or `user_supplied` declaration. The grid value is blank for comparison and lifespan target reports. Neither label establishes scientific validity. |
 
 In a sensitivity report, base rows also carry the parent report's grid hash and provenance kind for context; those original base quantities do not depend on the grid.
 
@@ -50,8 +53,9 @@ Rows appear in this order:
 1. Original base single-use: `single_use.containers_purchased`, then `single_use.cost`, `single_use.emissions`, `single_use.cost_per_service`, `single_use.emissions_per_service`.
 2. Original base reusable, in declared lifespan order: `reusable.containers_purchased`, `reusable.unused_service_capacity`; the same four quantity suffixes under `reusable.`; `components.acquisition_cost`, `components.washing_cost`, `components.embodied_emissions`, `components.washing_emissions`; then the four quantity suffixes under `difference_reusable_minus_single_use.`.
 3. Sensitivity cases, in original case order. A wash case begins with `wash_cost_per_use` and `wash_kg_co2e_per_use`, includes the fourteen reusable rows above, and ends with the four quantity suffixes under `difference_from_base_same_lifespan.`. A demand case includes five matching single-use rows followed by fourteen reusable rows.
+4. A lifespan report instead follows the base with target summaries and then boundary cases. The `lifespan_target` IDs 1, 2 and 3 correspond to `cost`, `emissions` and `both`. Each has an `.attainable` indicator with value 1 or 0. Only an attainable target has a `.minimum_lifespan` row in `service uses/container`. For example, `cost.attainable` of 0 means there is no `cost.minimum_lifespan` row. No zero-use lifespan is invented. The `lifespan_boundary` IDs start at 1 in ascending lifespan order, with the fourteen reusable metrics for each case.
 
-Every report includes its original base exactly once, even when its demand or washing assumptions are absent from the varied grid. With L base lifespans, there are `5 + 14L` base rows, plus twenty rows per wash case or nineteen per demand case. The supplied examples produce 33, 393 and 223 rows respectively, excluding the header.
+Every report includes its original base exactly once, even when its demand or washing assumptions are absent from the varied grid. With L base lifespans, there are `5 + 14L` base rows, plus twenty rows per wash case or nineteen per demand case. The comparison, wash and demand examples produce 33, 393 and 223 rows respectively, excluding the header. The lifespan example produces 95 rows comprising 33 base rows, six target rows and 56 boundary rows.
 
 Do not sum alternative cases as though they were successive periods. Do not add totals to their components or per-service values. Signed differences retain the JSON meaning: reusable minus single-use at the same demand, or a wash case minus the original reusable case at the same lifespan. A negative difference is not a general product recommendation or persistent break-even claim.
 
@@ -78,7 +82,7 @@ with open("comparison-quantities.csv", encoding="utf-8", newline="") as source:
 
 ## Verification, bounds and failures
 
-The command accepts declared producer versions 0.4.0, 0.5.0, 0.6.0 and 0.7.0, using the unchanged model and report schema 1. Complete [report verification](VERIFICATION.md) rejects altered quantities, units, counts, order, hashes or metadata. It establishes internal reproducibility, not source authenticity, empirical truth or who produced the report. There are no network requests, new factors or new calculations.
+The command accepts declared producer versions 0.4.0, 0.5.0, 0.6.0, 0.7.0 and 0.8.0 for the original three types. Only version 0.8.0 can supply lifespan target reports. Complete [report verification](VERIFICATION.md) rejects altered quantities, units, counts, order, hashes or metadata. It establishes internal reproducibility, not source authenticity, empirical truth or who produced the report. The exporter uses verified values and does not fetch data or introduce new factors.
 
 The input report and encoded CSV each have an inclusive 5,000,000-byte cap. Input and case-count limits also apply during reconstruction. Output is computed and checked completely before publication. Valid input can still fail if its CSV exceeds the output cap; no partial file is saved.
 

@@ -40,21 +40,21 @@ WASH_METRICS = (
     "wash_cost_per_use", "wash_kg_co2e_per_use", *REUSABLE_METRICS,
     *("difference_from_base_same_lifespan." + name for name in TOTALS),
 )
-# CSV pins include exporter version 0.7.0 and the exact schema 1 wire bytes.
+# CSV pins include exporter version 0.8.0 and the exact schema 1 wire bytes.
 # Exporter-version or wire changes require compatibility review; never silently
 # normalize the exporter version or refresh these hashes to hide a change.
 HISTORICAL = {
     "comparison": (
         "4288747d38f9793c94d74f6b130b9c918cc10775251370d6d6269b2d2917b177", 33,
-        "7fe0a6b780dca93abf8979c87eb7e8a90bf5e305b76cc570094877f77d54aefe",
+        "5b630135b7d2bc3c0fb92051565ca37f8b5046a551c22ff0f714c9e1f5460ece",
     ),
     "wash": (
         "c90849474d7cb23769aea4dd5959b70ea349adc8c1e464217e1c17645c797b26", 393,
-        "4014773f75ef7303c07bcadc9f8f8cdf957ec743601d44ec8df7aba11d7704c2",
+        "51502a8ff583d4650a6d2b71e8f445fd5fa19f915d23156e76bed10a2d7c86f1",
     ),
     "demand": (
         "09db2101c3d7179d47d0e30f5720570d8793997eb3cc09ebf5a7fc6d84ac527e", 223,
-        "0bdd72552e33f6234ca68497d6eebd36790df23861ff987a74c9dc79c18ca05b",
+        "f831c9a53fee87a289c5989e8c0e05c39c8bc13845d3c572664074d2b7f1c67d",
     ),
 }
 
@@ -318,7 +318,7 @@ class CsvExportTests(unittest.TestCase):
 
     def test_supported_producer_labels_are_preserved_separately_from_exporter_version(self):
         for report in reports():
-            for version in dict.fromkeys(("0.4.0", "0.5.0", "0.6.0", __version__)):
+            for version in dict.fromkeys(("0.4.0", "0.5.0", "0.6.0", "0.7.0", __version__)):
                 changed = deepcopy(report)
                 changed["tool"]["version"] = version
                 if "base" in changed:
@@ -359,7 +359,7 @@ class CsvExportTests(unittest.TestCase):
                 (base_path + ("single_use", "containers_purchased"), True),
                 (base_path + ("input", "sha256"), "0" * 64),
                 (base_path + ("model_notes", 0), "Changed model note"),
-                (("tool", "version"), "0.8.0"),
+                (("tool", "version"), "0.9.0"),
             ]
             if "base" in report:
                 mutations.extend([
