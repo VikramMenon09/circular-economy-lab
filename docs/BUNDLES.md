@@ -1,6 +1,6 @@
 # Reproduce a report from a portable bundle
 
-Version 0.6.0 adds `bundle-report`: verify a saved JSON calculation report and package its original inputs for another researcher to inspect, rerun or edit. It accepts comparison, washing-sensitivity and demand-sensitivity reports from the explicitly supported versions 0.4.0, 0.5.0, 0.6.0 and 0.7.0.
+Version 0.6.0 adds `bundle-report`: verify a saved JSON calculation report and package its original inputs for another researcher to inspect, rerun or edit. It accepts comparison, washing-sensitivity and demand-sensitivity reports from the explicitly supported versions 0.4.0, 0.5.0, 0.6.0, 0.7.0 and 0.8.0. [Lifespan targets](LIFESPAN_TARGETS.md) are supported for 0.8.0.
 
 The command first performs the complete [offline verification](VERIFICATION.md). Changed results, source hashes, units, notes, types or unsupported producer versions fail before an archive is constructed. Success establishes internal reproducibility; it does not authenticate the report or establish that its factors are measured or scientifically comparable.
 
@@ -17,9 +17,10 @@ circular-economy-lab compare inputs/base.json --output replayed-report.json
 circular-economy-lab verify-report replayed-report.json --format text
 ```
 
-Extract into a **fresh directory**. The extraction command is Python's standard ZIP utility, separate from this tool's exclusive output publisher; it can replace files in an existing extraction directory. Inspect `README.txt` and `manifest.json` after extraction. For a sensitivity bundle the replay command is respectively:
+Extract into a **fresh directory**. The extraction command is Python's standard ZIP utility, separate from this tool's exclusive output publisher; it can replace files in an existing extraction directory. Inspect `README.txt` and `manifest.json` after extraction. Use the replay command listed in the bundle. Other report types have these replay commands.
 
 ```sh
+circular-economy-lab lifespan-targets inputs/base.json --output replayed-report.json
 circular-economy-lab wash-sensitivity inputs/base.json inputs/grid.json --output replayed-report.json
 circular-economy-lab demand-sensitivity inputs/base.json inputs/grid.json --output replayed-report.json
 ```
@@ -38,7 +39,7 @@ Entries appear in this fixed order:
 | --- | --- |
 | `report.json` | The complete saved report, byte for byte, including its original outer formatting. |
 | `inputs/base.json` | Exact original UTF-8 scenario bytes recovered from the verified report. |
-| `inputs/grid.json` | Exact original UTF-8 washing or demand grid; absent for a comparison. |
+| `inputs/grid.json` | Exact original UTF-8 washing or demand grid; absent for comparison and lifespan target reports. |
 | `verification.json` | A fresh deterministic verification receipt for the bundled report, with the current verifier version. |
 | `README.txt` | Fixed replay instructions, interpretation limits and archive-metadata explanation. |
 | `manifest.json` | Bundle schema 1, tool version, report identity, member hashes/lengths and replay arguments. |
@@ -61,4 +62,4 @@ The existing [exclusive publication contract](ENGINEERING.md#publication-contrac
 
 `bundle.build_reproduction_bundle(raw: bytes) -> bytes` verifies the saved report, recovers its originals from those same immutable bytes, and returns the complete deterministic ZIP or raises `InputError`. It does not read or write files, fetch references, execute replay instructions or extract an archive. `MAX_BUNDLE_BYTES` is 6,000,000. Filesystem publication remains in the CLI/file layer.
 
-Meaningful checks inspect every member and manifest hash, independently replay extracted original inputs, exercise real historical 0.4.0 reports, and reject altered reports before ZIP construction. CLI and installed-package checks cover all three report types, deterministic console/module agreement, changed destinations, input aliases and failure cleanup. Supporting a later model or producer release still requires an explicit compatibility decision; a successful archive cannot justify accepting arbitrary future versions.
+Meaningful checks inspect every member and manifest hash, independently replay extracted original inputs, exercise real historical 0.4.0 reports, and reject altered reports before ZIP construction. CLI and installed-package checks cover all four report types, deterministic console/module agreement, changed destinations, input aliases and failure cleanup. Supporting a later model or producer release still requires an explicit compatibility decision; a successful archive cannot justify accepting arbitrary future versions.

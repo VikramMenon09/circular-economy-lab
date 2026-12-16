@@ -14,11 +14,13 @@ from .inputs import (
     _reject_float,
     _unique_object,
 )
+from .lifespan_report import build_lifespan_report
 from .report import build_report
 from .wash_sensitivity import build_wash_report
 
 MAX_REPORT_BYTES = 5_000_000
-SUPPORTED_PRODUCER_VERSIONS = ("0.4.0", "0.5.0", "0.6.0", "0.7.0")
+SUPPORTED_PRODUCER_VERSIONS = ("0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0")
+GRID_REPORT_TYPES = ("wash_sensitivity", "demand_sensitivity")
 
 
 def _read_report(raw: bytes) -> dict:
@@ -101,19 +103,21 @@ def verify_report(raw: bytes) -> dict:
         raise InputError("Report producer version is not supported")
 
     report_type = report.get("report_type", "comparison")
-    if "report_type" in report and report_type not in (
-        "wash_sensitivity", "demand_sensitivity"
-    ):
+    if "report_type" in report and report_type not in (*GRID_REPORT_TYPES, "lifespan_targets"):
         raise InputError("Report type is not supported")
+    if report_type == "lifespan_targets" and version != "0.8.0":
+        raise InputError("Lifespan targets are not supported for this producer version")
     base = report if report_type == "comparison" else report.get("base")
     if not isinstance(base, dict):
-        raise InputError("Sensitivity report must contain a base report object")
+        raise InputError("Report must contain a base report object")
     originals = [("base", _recover_input(base.get("input"), "base"))]
-    if report_type != "comparison":
+    if report_type in GRID_REPORT_TYPES:
         originals.append(("grid", _recover_input(report.get("grid_input"), "grid")))
 
     if report_type == "comparison":
         expected = build_report(originals[0][1])
+    elif report_type == "lifespan_targets":
+        expected = build_lifespan_report(originals[0][1])
     elif report_type == "wash_sensitivity":
         expected = build_wash_report(originals[0][1], originals[1][1])
     else:

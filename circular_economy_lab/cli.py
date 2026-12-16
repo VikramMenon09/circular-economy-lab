@@ -12,6 +12,7 @@ from .files import publish_new, read_bounded, read_input
 from .demand_sensitivity import build_demand_report, encode_demand_report
 from .demand_text import encode_demand_text_report
 from .inputs import InputError
+from .lifespan_report import build_lifespan_report, encode_lifespan_report
 from .report import build_report, encode_report
 from .text_report import encode_text_report
 from .verification import MAX_REPORT_BYTES, verify_report
@@ -44,6 +45,11 @@ def main(argv: list[str] | None = None) -> int:
     comparison = commands.add_parser(
         "compare", help="Compare all declared reusable lifespan assumptions"
     )
+    targets = commands.add_parser(
+        "lifespan-targets",
+        help="Find the fewest uses per container that match or beat single-use "
+             "cost, emissions or both at the specified demand",
+    )
     sensitivity = commands.add_parser(
         "wash-sensitivity",
         help="Compare a bounded grid of declared washing assumptions and lifespans",
@@ -58,9 +64,10 @@ def main(argv: list[str] | None = None) -> int:
     bundle = commands.add_parser(
         "bundle-report", help="Verify a saved JSON report and package its original inputs for replay"
     )
+    saved_help = "Saved JSON calculation report (at most 5,000,000 bytes)"
     bundle.add_argument(
         "input", type=Path,
-        help="Saved JSON comparison or sensitivity report (at most 5,000,000 bytes)",
+        help=saved_help,
     )
     bundle.add_argument(
         "--output", type=Path, required=True,
@@ -71,17 +78,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     csv_export.add_argument(
         "input", type=Path,
-        help="Saved JSON comparison or sensitivity report (at most 5,000,000 bytes)",
+        help=saved_help,
     )
     csv_export.add_argument(
         "--output", type=Path,
         help="New-only CSV path; defaults to stdout; retain the original JSON for assumptions",
     )
-    for command in (comparison, sensitivity, demand, verification):
+    for command in (comparison, targets, sensitivity, demand, verification):
         command.add_argument(
             "input", type=Path,
-            help=("Saved JSON comparison or sensitivity report (at most 5,000,000 bytes)"
-                  if command is verification
+            help=(saved_help if command is verification
                   else "Base UTF-8 JSON input file (at most 64 KiB)"),
         )
         if command is sensitivity:
@@ -118,6 +124,10 @@ def main(argv: list[str] | None = None) -> int:
             payload = (
                 encode_verification_text(receipt)
                 if arguments.format == "text" else encode_report(receipt)
+            )
+        elif arguments.command == "lifespan-targets":
+            payload = encode_lifespan_report(
+                build_lifespan_report(raw), text=arguments.format == "text"
             )
         elif arguments.command == "demand-sensitivity":
             report = build_demand_report(raw, read_input(arguments.grid))

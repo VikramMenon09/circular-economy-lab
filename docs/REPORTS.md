@@ -27,7 +27,7 @@ This is a **plain-text** format, not Markdown, HTML or CSV. Its literal-string c
 
 ## Recover the exact source input
 
-The final appendix is headed `ORIGINAL INPUT - ONE ESCAPED JSON STRING (UNWRAPPED)`. Its final line is one complete JSON string containing the original UTF-8 input, including whitespace and numeric spelling. For a `compare` text report produced by versions 0.2.0 through 0.7.0:
+The final appendix is headed `ORIGINAL INPUT - ONE ESCAPED JSON STRING (UNWRAPPED)`. Its final line is one complete JSON string containing the original UTF-8 input, including whitespace and numeric spelling. For a `compare` text report produced by versions 0.2.0 through 0.8.0, or a [lifespan target report](LIFESPAN_TARGETS.md) from 0.8.0:
 
 ```python
 import hashlib
@@ -41,7 +41,7 @@ with open("recovered-input.json", "xb") as destination:
     destination.write(original)
 ```
 
-The exclusive `xb` mode refuses an existing file. Re-running the comparison on the recovered input reproduces the report bytes for the same tool version and format. The hash identifies the supplied bytes; it does not authenticate external factor claims or prevent someone from editing both a report and its displayed hash.
+The exclusive `xb` mode refuses an existing file. Re-running the same command on the recovered input reproduces the report bytes for the same tool version and format. The hash identifies the supplied bytes; it does not authenticate external factor claims or prevent someone from editing both a report and its displayed hash.
 
 ## Saving and sharing
 

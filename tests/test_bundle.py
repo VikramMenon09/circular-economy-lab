@@ -177,7 +177,7 @@ class BundleTests(unittest.TestCase):
 
     def test_supported_producer_labels_preserved_without_rewriting_saved_reports(self):
         for report_type, (report, originals) in current_reports().items():
-            for version in dict.fromkeys(("0.4.0", "0.5.0", "0.6.0", __version__)):
+            for version in dict.fromkeys(("0.4.0", "0.5.0", "0.6.0", "0.7.0", __version__)):
                 changed = deepcopy(report)
                 changed["tool"]["version"] = version
                 if report_type != "comparison":
@@ -297,7 +297,7 @@ class BundleTests(unittest.TestCase):
                 (prefix + ("single_use", "cost", "unit"), "wrong unit"),
                 (prefix + ("input", "sha256"), "0" * 64),
                 (prefix + ("model_notes", 0), "Unverified replacement note"),
-                (("tool", "version"), "0.8.0"),
+                (("tool", "version"), "0.9.0"),
             ]
             if report_type != "comparison":
                 mutations.extend([

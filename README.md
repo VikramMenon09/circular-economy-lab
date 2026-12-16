@@ -4,19 +4,31 @@ Compare reusable and single-use packaging procurement cost and modeled greenhous
 
 This is a small, transparent accounting tool. It is not a certified life-cycle assessment, an observed emissions-factor database, a fleet-sizing model, or a universal product recommendation. The included example is entirely hypothetical.
 
-Version 0.3.0 also compares a bounded grid of washing-cost and washing-emissions assumptions. It keeps the original case and the grid's provenance separate, and reports changes from the original reusable case at each lifespan. See the [washing sensitivity guide](docs/WASH_SENSITIVITY.md).
-
-Version 0.4.0 adds [independent demand comparisons](docs/DEMAND_SENSITIVITY.md). Compare selected service volumes at each lifespan, with a matching single-use baseline, to see how whole-container replacement affects cost and emissions. The report preserves the original case and separately attributed demand assumptions. It does not report a permanent break-even threshold or predict demand.
-
-Version 0.5.0 adds [offline report verification](docs/VERIFICATION.md). Check a saved JSON comparison or sensitivity report against its embedded original inputs, including reports from version 0.4.0. Results, units, hashes or metadata that disagree with a complete recomputation are rejected. A successful receipt establishes internal reproducibility, not the truth or authenticity of supplied assumptions.
-
-Version 0.6.0 adds [verified reproduction bundles](docs/BUNDLES.md). Package a saved report, its exact original inputs, verification receipt and replay instructions in one deterministic ZIP. Another researcher can recover the assumptions without manually extracting strings from a report. Altered reports are rejected before bundling, and existing output files are preserved.
-
-Version 0.7.0 adds [verified numeric CSV export](docs/CSV_EXPORT.md). Export exact values, rounded values, units, scenario context and source hashes from a supported saved JSON calculation report. Keep the original JSON for assumptions and citations; the CSV deliberately excludes free-form text.
-
-## Run the example
-
 Python 3.11 or newer is required. There are no runtime dependencies or network requests.
+
+## Find the minimum reusable lifespan
+
+For a fixed order, how long must each reusable container last to match or beat single-use packaging? Version 0.8.0 solves for cost and emissions separately and together. Run the [lifespan analysis](docs/LIFESPAN_TARGETS.md) with the included hypothetical input.
+
+```sh
+python3 -m circular_economy_lab lifespan-targets examples/hypothetical-packaging.json --format text
+```
+
+For 1,000 services the model needs **50 uses per container to match emissions and 100 to match cost**. The shortest lifespan that meets both targets is 100 uses. At 99 uses the order needs 11 containers and costs USD 160. At 100 uses it needs 10 and matches the single-use cost of USD 150. These are modeled capacities including the first use. Changing demand or washing assumptions can change the answer.
+
+## Choose a workflow
+
+| Question | Command |
+| --- | --- |
+| What happens at the lifespans I supplied? | [`compare`](docs/MODEL.md) |
+| What lifespan meets each target at this demand? | [`lifespan-targets`](docs/LIFESPAN_TARGETS.md) |
+| How do washing costs and emissions affect the result? | [`wash-sensitivity`](docs/WASH_SENSITIVITY.md) |
+| How do whole-container replacements affect different order sizes? | [`demand-sensitivity`](docs/DEMAND_SENSITIVITY.md) |
+| Can I reproduce a saved JSON report from its inputs? | [`verify-report`](docs/VERIFICATION.md) |
+| How do I share a report, its inputs and replay instructions? | [`bundle-report`](docs/BUNDLES.md) |
+| How do I export verified quantities for analysis? | [`export-csv`](docs/CSV_EXPORT.md) |
+
+## Run the comparison and export examples
 
 ```sh
 python3 -m circular_economy_lab compare examples/hypothetical-packaging.json
