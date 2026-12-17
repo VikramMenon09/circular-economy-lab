@@ -6,6 +6,16 @@ This is a small, transparent accounting tool. It is not a certified life-cycle a
 
 Python 3.11 or newer is required. There are no runtime dependencies or network requests.
 
+## Check a supplier quote
+
+For a fixed order, what price and embodied emissions per reusable container would meet the single-use totals? The [procurement limits report](docs/PROCUREMENT_LIMITS.md) shows both limits after washing, the margin on the supplied figures and the largest values you can enter without exceeding either limit.
+
+```sh
+python3 -m circular_economy_lab procurement-limits examples/hypothetical-packaging.json --format text
+```
+
+For the **hypothetical** order of 1,000 services, a lifespan of 25 uses allows **USD 2.50 and 1 kg CO₂e** per purchased container. A lifespan of 100 uses allows **USD 10 and 4 kg CO₂e**. The supplied USD 10 and 2 kg CO₂e meet both limits only in the second case.
+
 ## Find the minimum reusable lifespan
 
 For a fixed order, how long must each reusable container last to match or beat single-use packaging? Version 0.8.0 solves for cost and emissions separately and together. Run the [lifespan analysis](docs/LIFESPAN_TARGETS.md) with the included hypothetical input.
@@ -21,6 +31,7 @@ For 1,000 services the model needs **50 uses per container to match emissions an
 | Question | Command |
 | --- | --- |
 | What happens at the lifespans I supplied? | [`compare`](docs/MODEL.md) |
+| What price and embodied emissions can each reusable container have? | [`procurement-limits`](docs/PROCUREMENT_LIMITS.md) |
 | What lifespan meets each target at this demand? | [`lifespan-targets`](docs/LIFESPAN_TARGETS.md) |
 | How do washing costs and emissions affect the result? | [`wash-sensitivity`](docs/WASH_SENSITIVITY.md) |
 | How do whole-container replacements affect different order sizes? | [`demand-sensitivity`](docs/DEMAND_SENSITIVITY.md) |

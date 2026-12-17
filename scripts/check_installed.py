@@ -133,6 +133,30 @@ with tempfile.TemporaryDirectory() as directory:
             assert json.loads(shown.splitlines()[-1]).encode("utf-8") == original
             assert b"BOUNDARY - L=49 " in shown and b"BOUNDARY - L=50 " in shown
     assert source.read_bytes() == original
+    limits_path = parent / "procurement-report.json"
+    for form in ("json", "text"):
+        args = ["procurement-limits", str(source), "--format", form]
+        path = limits_path.with_suffix("." + form)
+        subprocess.run(
+            [command, *args, "--output", str(path)], cwd=parent, env=environment,
+            check=True, timeout=10,
+        )
+        shown = subprocess.check_output(
+            [sys.executable, "-I", "-m", "circular_economy_lab", *args],
+            cwd=parent, env=environment, timeout=10,
+        )
+        assert path.read_bytes() == shown
+        if form == "json":
+            limits = json.loads(shown)
+            assert limits["base"] == report
+            assert [(row["containers_purchased"], row["cost"]["input_limit"],
+                     row["emissions"]["input_limit"], row["meets_both"])
+                    for row in limits["limits"]] == [(40, "2.5", "1", False), (10, "10", "4", True)]
+        else:
+            assert json.loads(shown.splitlines()[-1]).encode("utf-8") == original
+            assert b"ACQUISITION PRICE (USD/container)" in shown
+            assert b"EMBODIED EMISSIONS (kg CO2e/container)" in shown
+    assert source.read_bytes() == original
     grid = parent / "wash-grid.json"
     grid.write_bytes((root / "examples/hypothetical-wash-grid.json").read_bytes())
     original_grid = grid.read_bytes()
@@ -229,7 +253,8 @@ with tempfile.TemporaryDirectory() as directory:
         assert target.read_bytes() == module.stdout
         assert demand_source.read_bytes() == demand_original
         assert demand_grid.read_bytes() == demand_grid_original
-    current_reports = [report_path, parent / "wash-report.json", parent / "demand-report.json", lifespan_path]
+    current_reports = [report_path, parent / "wash-report.json", parent / "demand-report.json",
+                       lifespan_path, limits_path]
     for source in current_reports:
         original_report = source.read_bytes()
         for format_name in ("json", "text"):
@@ -265,9 +290,12 @@ with tempfile.TemporaryDirectory() as directory:
         # A forged rounded value must fail even when its authoritative fraction
         # remains correct. Both producers and verifiers run from the installed wheel.
         altered = json.loads(original_report)
-        case = (altered.get("boundary_cases") or altered.get("cases")
-                or altered["reusable_sensitivity"])[0]
-        case["cost"]["decimal"] = "999.000000"
+        if source == limits_path:
+            altered["limits"][0]["cost"]["ceiling"]["decimal"] = "999.000000"
+        else:
+            case = (altered.get("boundary_cases") or altered.get("cases")
+                    or altered["reusable_sensitivity"])[0]
+            case["cost"]["decimal"] = "999.000000"
         corrupt = parent / f"altered-{source.stem}.json"
         corrupt.write_text(json.dumps(altered), encoding="utf-8")
         rejected = subprocess.run(
@@ -278,8 +306,8 @@ with tempfile.TemporaryDirectory() as directory:
         assert rejected.stdout == b""
         assert b"Traceback" not in rejected.stderr
         assert not (parent / "must-not-exist.json").exists()
-        if source == lifespan_path:
-            continue  # The 0.4.0 producer did not implement lifespan targets.
+        if source in (lifespan_path, limits_path):
+            continue  # These reports did not exist in 0.4.0.
         # These synthesized cases check label normalization. The pinned real
         # 0.4.0 reports are verified below to protect historical compatibility.
         legacy = json.loads(original_report)
@@ -324,6 +352,7 @@ with tempfile.TemporaryDirectory() as directory:
             "comparison": "compare", "wash_sensitivity": "wash-sensitivity",
             "demand_sensitivity": "demand-sensitivity",
             "lifespan_targets": "lifespan-targets",
+            "procurement_limits": "procurement-limits",
         }[report_type]
         input_names = ["inputs/base.json"]
         if report_type in ("wash_sensitivity", "demand_sensitivity"):
@@ -422,6 +451,14 @@ with tempfile.TemporaryDirectory() as directory:
             assert [r["value_exact"] for r in rows if r["scope"] == "lifespan_target"] == [
                 "exact:1", "exact:100", "exact:1", "exact:50", "exact:1", "exact:100"
             ]
+        elif kind == "procurement_limits":
+            expected_rows += 2 * 16  # Both example lifespans have two attainable limits.
+            assert [r["value_exact"] for r in rows if r["metric"] == "cost.ceiling"] == [
+                "exact:5/2", "exact:10"
+            ]
+            assert [r["value_exact"] for r in rows if r["metric"] == "meets_both"] == [
+                "exact:0", "exact:1"
+            ]
         elif "cases" in data:
             expected_rows += len(data["cases"]) * (20 if kind == "wash_sensitivity" else 19)
         assert len(rows) == expected_rows
@@ -461,7 +498,7 @@ with tempfile.TemporaryDirectory() as directory:
     print(json.dumps({"historical_bundle_sha256": historical_bundle_sha256}, sort_keys=True))
     print(json.dumps({"historical_csv_sha256": historical_csv_sha256}, sort_keys=True))
 print(
-    "Installed CLI passed for comparison, washing, demand and lifespan targets. "
+    "Installed CLI passed for all five calculation reports. "
     "Checked JSON and text, verification, replay, CSV export, file preservation "
     "and historical 0.4.0 compatibility for the original three reports."
 )

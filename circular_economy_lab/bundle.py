@@ -16,6 +16,7 @@ MAX_BUNDLE_BYTES = 6_000_000
 _COMMANDS = {
     "comparison": "compare",
     "lifespan_targets": "lifespan-targets",
+    "procurement_limits": "procurement-limits",
     "wash_sensitivity": "wash-sensitivity",
     "demand_sensitivity": "demand-sensitivity",
 }

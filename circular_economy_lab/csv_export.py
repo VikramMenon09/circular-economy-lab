@@ -1,11 +1,13 @@
 """Bounded numeric CSV companions for completely verified saved reports."""
 
 import csv
+from fractions import Fraction
 from io import StringIO
 import json
 
 from . import __version__
 from .inputs import InputError
+from .model import quantity
 from .verification import GRID_REPORT_TYPES, verify_report
 
 MAX_CSV_BYTES = 5_000_000
@@ -59,6 +61,24 @@ def _wash_case(result: dict):
         )
 
 
+def _procurement_case(case: dict, supplied: dict):
+    yield _count("reusable.containers_purchased", case["containers_purchased"], "containers")
+    for name in ("cost", "emissions"):
+        metric = case[name]
+        yield _quantity(f"{name}.supplied", supplied[name])
+        yield _quantity(f"{name}.allowance", metric["allowance"])
+        attainable = metric["ceiling"] is not None
+        yield _count(f"{name}.attainable", int(attainable), "indicator")
+        if attainable:
+            yield _quantity(f"{name}.ceiling", metric["ceiling"])
+            # The input string is floored, so it can differ from the exact ceiling.
+            limit = quantity(Fraction(metric["input_limit"]), supplied[name]["unit"])
+            yield _quantity(f"{name}.input_limit", limit)
+        yield _quantity(f"{name}.headroom", metric["headroom"])
+        yield _count(f"{name}.meets_target", int(metric["meets_target"]), "indicator")
+    yield _count("meets_both", int(case["meets_both"]), "indicator")
+
+
 def export_report_csv(raw: bytes) -> bytes:
     """Verify one saved report and return its deterministic numeric companion.
 
@@ -98,7 +118,13 @@ def export_report_csv(raw: bytes) -> bytes:
             "base_reusable", index, base["service_uses"], result["lifespan_service_uses"],
             _reusable(result),
         )
-    if report_type == "lifespan_targets":
+    if report_type == "procurement_limits":
+        for index, case in enumerate(report["limits"], 1):
+            emit(
+                "procurement_limit", index, base["service_uses"], case["lifespan_service_uses"],
+                _procurement_case(case, report["supplied"]),
+            )
+    elif report_type == "lifespan_targets":
         demand = base["service_uses"]
         for index, key in enumerate(("cost", "emissions", "both"), 1):
             minimum = report["minimum_lifespan_service_uses"][key]
