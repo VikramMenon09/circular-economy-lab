@@ -15,11 +15,12 @@ from .inputs import (
     _unique_object,
 )
 from .lifespan_report import build_lifespan_report
+from .procurement_report import build_procurement_report
 from .report import build_report
 from .wash_sensitivity import build_wash_report
 
 MAX_REPORT_BYTES = 5_000_000
-SUPPORTED_PRODUCER_VERSIONS = ("0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0")
+SUPPORTED_PRODUCER_VERSIONS = ("0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0")
 GRID_REPORT_TYPES = ("wash_sensitivity", "demand_sensitivity")
 
 
@@ -103,10 +104,14 @@ def verify_report(raw: bytes) -> dict:
         raise InputError("Report producer version is not supported")
 
     report_type = report.get("report_type", "comparison")
-    if "report_type" in report and report_type not in (*GRID_REPORT_TYPES, "lifespan_targets"):
+    if "report_type" in report and report_type not in (
+        *GRID_REPORT_TYPES, "lifespan_targets", "procurement_limits",
+    ):
         raise InputError("Report type is not supported")
-    if report_type == "lifespan_targets" and version != "0.8.0":
+    if report_type == "lifespan_targets" and version not in ("0.8.0", "0.9.0"):
         raise InputError("Lifespan targets are not supported for this producer version")
+    if report_type == "procurement_limits" and version != "0.9.0":
+        raise InputError("Procurement limits are not supported for this producer version")
     base = report if report_type == "comparison" else report.get("base")
     if not isinstance(base, dict):
         raise InputError("Report must contain a base report object")
@@ -118,6 +123,8 @@ def verify_report(raw: bytes) -> dict:
         expected = build_report(originals[0][1])
     elif report_type == "lifespan_targets":
         expected = build_lifespan_report(originals[0][1])
+    elif report_type == "procurement_limits":
+        expected = build_procurement_report(originals[0][1])
     elif report_type == "wash_sensitivity":
         expected = build_wash_report(originals[0][1], originals[1][1])
     else:

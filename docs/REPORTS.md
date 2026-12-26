@@ -27,7 +27,7 @@ This is a **plain-text** format, not Markdown, HTML or CSV. Its literal-string c
 
 ## Recover the exact source input
 
-The final appendix is headed `ORIGINAL INPUT - ONE ESCAPED JSON STRING (UNWRAPPED)`. Its final line is one complete JSON string containing the original UTF-8 input, including whitespace and numeric spelling. For a `compare` text report produced by versions 0.2.0 through 0.8.0, or a [lifespan target report](LIFESPAN_TARGETS.md) from 0.8.0:
+The final appendix is headed `ORIGINAL INPUT - ONE ESCAPED JSON STRING (UNWRAPPED)`. Its final line is one complete JSON string containing the original UTF-8 input, including whitespace and numeric spelling. The recovery example below works for `compare` text reports from 0.2.0 through 0.9.0, [lifespan targets](LIFESPAN_TARGETS.md) from 0.8.0 and 0.9.0, and [procurement limits](PROCUREMENT_LIMITS.md) from 0.9.0. Use the filename of your text report.
 
 ```python
 import hashlib

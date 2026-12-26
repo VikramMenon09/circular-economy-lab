@@ -37,6 +37,10 @@ Saved reports default to private owner-only permissions: POSIX mode 0600, subjec
 
 Successful comparisons return exit status 0. Input or filesystem errors return 1 with a concise message on stderr. Argument syntax errors use argparse's exit status 2. Validation completes before any output staging begins. The program never opens the input for writing.
 
+## Procurement limits use the base input alone
+
+`procurement-limits BASE` uses the order's declared lifespans and wash factors. The [report](PROCUREMENT_LIMITS.md) gives the largest acceptable decimal inputs for reusable `acquisition_cost` and `embodied_kg_co2e` at each lifespan and across all listed lifespans. A missing limit means washing alone exceeds the corresponding total. The command leaves the input unchanged.
+
 ## Lifespan targets use the base input alone
 
 `lifespan-targets BASE` accepts the same scenario. The declared sample lifespans stay in the original comparison. The [target calculation](LIFESPAN_TARGETS.md) derives the minimum across all whole lifespans from 1 through the fixed service count.

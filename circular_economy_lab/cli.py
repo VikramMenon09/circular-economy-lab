@@ -13,6 +13,7 @@ from .demand_sensitivity import build_demand_report, encode_demand_report
 from .demand_text import encode_demand_text_report
 from .inputs import InputError
 from .lifespan_report import build_lifespan_report, encode_lifespan_report
+from .procurement_report import build_procurement_report, encode_procurement_report
 from .report import build_report, encode_report
 from .text_report import encode_text_report
 from .verification import MAX_REPORT_BYTES, verify_report
@@ -50,6 +51,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Find the fewest uses per container that match or beat single-use "
              "cost, emissions or both at the specified demand",
     )
+    procurement = commands.add_parser(
+        "procurement-limits",
+        help="Find the highest reusable price and embodied emissions per container "
+             "that meet the single-use totals at each declared lifespan",
+    )
     sensitivity = commands.add_parser(
         "wash-sensitivity",
         help="Compare a bounded grid of declared washing assumptions and lifespans",
@@ -84,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         "--output", type=Path,
         help="New-only CSV path; defaults to stdout; retain the original JSON for assumptions",
     )
-    for command in (comparison, targets, sensitivity, demand, verification):
+    for command in (comparison, targets, procurement, sensitivity, demand, verification):
         command.add_argument(
             "input", type=Path,
             help=(saved_help if command is verification
@@ -124,6 +130,10 @@ def main(argv: list[str] | None = None) -> int:
             payload = (
                 encode_verification_text(receipt)
                 if arguments.format == "text" else encode_report(receipt)
+            )
+        elif arguments.command == "procurement-limits":
+            payload = encode_procurement_report(
+                build_procurement_report(raw), text=arguments.format == "text"
             )
         elif arguments.command == "lifespan-targets":
             payload = encode_lifespan_report(
