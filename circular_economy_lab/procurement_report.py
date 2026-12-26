@@ -2,7 +2,7 @@
 
 from .inputs import InputError, parse_input
 from .model import quantity
-from .procurement import procurement_limits
+from .procurement import all_lifespan_limits, procurement_limits
 from .report import build_report, encode_report
 from .text_report import _field, encode_text_report
 
@@ -13,6 +13,7 @@ def build_procurement_report(raw: bytes) -> dict:
     """Retain the original comparison and solve for both per-container factors."""
     base = build_report(raw)
     scenario = parse_input(raw)
+    cases = procurement_limits(scenario)
     return {
         "report_schema_version": 1,
         "report_type": "procurement_limits",
@@ -22,11 +23,13 @@ def build_procurement_report(raw: bytes) -> dict:
             "cost": quantity(scenario.reusable.acquisition_cost, f"{scenario.currency}/container"),
             "emissions": quantity(scenario.reusable.embodied_kg_co2e, "kg CO2e/container"),
         },
-        "limits": procurement_limits(scenario),
+        "limits": cases,
+        "all_lifespans": all_lifespan_limits(cases),
         "limit_notes": [
             "Each row uses the full order at one assumed life, including the first use.",
             "The allowance is the single-use total less one reusable wash per service.",
             "Divide by whole containers bought to get the exact per-container ceiling.",
+            "A single quote must fit the largest purchase count to pass every listed lifespan.",
             "No limit is feasible if washing alone exceeds the target. Zero is a valid ceiling.",
             "Max input rounds down to 12 decimal places and is capped at 1000000000000.",
             "Use that input string to try a limit. Six-place display rounding can overshoot it.",
@@ -44,13 +47,26 @@ def _table(rows: list[tuple[str, ...]]) -> list[str]:
 
 def _text(report: dict) -> bytes:
     base = report["base"]
+    common = report["all_lifespans"]
     lines = [
         "CIRCULAR ECONOMY LAB - PROCUREMENT LIMITS",
         f"Fixed demand (equivalent services): {base['service_uses']}",
         *_field("Data kind", base["provenance"]["kind"]),
         "",
-        "DO THE SUPPLIED FACTORS MATCH OR BEAT SINGLE-USE?",
+        "ONE QUOTE FOR ALL LISTED LIFESPANS",
+        f"Most containers purchased in any case: {common['max_containers_purchased']}",
     ]
+    for name, label in (("cost", "price"), ("emissions", "emissions")):
+        limit = common[name]["input_limit"]
+        unit = report["supplied"][name]["unit"]
+        value = "Infeasible" if limit is None else f"{limit} {unit}"
+        lines.append(f"Maximum {label} input: {value}")
+    verdict = "Yes" if common["meets_both"] else "No"
+    lines.extend([
+        f"Supplied quote meets both at every listed lifespan: {verdict}",
+        "",
+        "DO THE SUPPLIED FACTORS MATCH OR BEAT SINGLE-USE?",
+    ])
     verdicts = [("Uses", "Bought", "Cost", "Emissions", "Both")]
     for case in report["limits"]:
         verdicts.append((

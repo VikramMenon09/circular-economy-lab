@@ -63,3 +63,22 @@ def procurement_limits(scenario: Scenario) -> list[dict]:
             }
         )
     return cases
+
+
+def all_lifespan_limits(cases: list[dict]) -> dict:
+    """Find one quote that fits every listed lifespan at this demand."""
+    # The wash bill and single-use target stay fixed. The largest purchase
+    # count therefore gives the tightest bound for any nonnegative factor.
+    # When washing alone is over budget, every case is infeasible.
+    largest = max(cases, key=lambda case: case["containers_purchased"])
+    summary = {"max_containers_purchased": largest["containers_purchased"]}
+    for name in ("cost", "emissions"):
+        metric = largest[name]
+        ceiling = metric["ceiling"]
+        summary[name] = {
+            "ceiling": ceiling.copy() if ceiling is not None else None,
+            "input_limit": metric["input_limit"],
+            "meets_target": metric["meets_target"],
+        }
+    summary["meets_both"] = largest["meets_both"]
+    return summary

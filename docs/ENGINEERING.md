@@ -2,11 +2,13 @@
 
 ## Version 0.9.0 procurement limits at declared lifespans
 
-[Procurement limits](PROCUREMENT_LIMITS.md) give the price and embodied emissions per container that would match the single-use totals at each supplied lifespan. Each calculation uses the existing whole-purchase and washing assumptions. It keeps exact rational margins, separates infeasible cases from zero limits and floors admissible inputs to the existing decimal grid. The report and its review view each enforce the 5,000,000-byte cap.
+[Procurement limits](PROCUREMENT_LIMITS.md) give the price and embodied emissions per container that would match the single-use totals at each supplied lifespan. Each calculation uses the existing whole-purchase and washing assumptions. It keeps exact rational margins, separates infeasible cases from zero limits and floors admissible inputs to the existing decimal grid. At fixed demand, the largest purchase count sets the common limits for the listed lifespans. The report and its review view each enforce the 5,000,000-byte cap.
 
 For compatibility, eight example outputs from the unmodified 0.8.0 command matched the new JSON and text outputs after changing only the version tokens. The original four JSON files also passed verification unchanged. The lifespan regression test pins the old CLI output digest. For the three historical 0.4.0 fixtures, 649 CSV rows retained their bytes apart from the exporter version.
 
 The installed wheel was exercised outside the checkout on Python 3.11 and 3.13. Checks covered both entry points, all five report types, verification, replay and CSV export. A separate integer search checked 14,844 limits across 675 hypothetical scenarios against the checkout and the installed module. It tested the largest admissible factors and neighboring inputs against the original comparison. These checks address arithmetic and reproducibility only.
+
+For the common quote, an independent check used 37 hypothetical orders with 811 lifespan cases. It found each case's largest acceptable input by testing whole-order totals, then took the smallest limit for each order and metric. All 74 limits and 37 joint decisions matched. A further 51 runs of `compare` tested proposed inputs and adjacent values. To run the 18 focused tests, use `python3 -m unittest discover -s tests -p 'test_procurement*.py'`.
 
 ## Version 0.8.0 minimum lifespan at fixed demand
 

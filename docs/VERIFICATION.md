@@ -14,7 +14,7 @@ The command accepts JSON reports made with declared producer versions **0.4.0, 0
 
 [Lifespan targets](LIFESPAN_TARGETS.md) require **0.8.0 or 0.9.0** on both the report and its nested base. The verifier recovers the single base input and recomputes all three minima and every boundary case. It rejects older labels even when both version fields agree. There is no grid input.
 
-[Procurement limits](PROCUREMENT_LIMITS.md) require **0.9.0** on the report and its nested base. The verifier recomputes each exact ceiling, the largest acceptable decimal input, all signed margins and every decision from one base input. It rejects a different input string even when rounding to six places hides the change.
+[Procurement limits](PROCUREMENT_LIMITS.md) require **0.9.0** on the report and its nested base. The verifier recomputes each exact ceiling, the largest acceptable decimal input, all signed margins and the verdicts for each lifespan and for the full list from one base input. It rejects a different input string even when rounding to six places hides the change.
 
 ## What a successful receipt establishes
 

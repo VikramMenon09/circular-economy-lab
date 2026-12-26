@@ -14,7 +14,7 @@ For a fixed order, what price and embodied emissions per reusable container woul
 python3 -m circular_economy_lab procurement-limits examples/hypothetical-packaging.json --format text
 ```
 
-For the **hypothetical** order of 1,000 services, a lifespan of 25 uses allows **USD 2.50 and 1 kg CO₂e** per purchased container. A lifespan of 100 uses allows **USD 10 and 4 kg CO₂e**. The supplied USD 10 and 2 kg CO₂e meet both limits only in the second case.
+For the **hypothetical** order of 1,000 services, a lifespan of 25 uses allows **USD 2.50 and 1 kg CO₂e** per purchased container. A lifespan of 100 uses allows **USD 10 and 4 kg CO₂e**. The supplied USD 10 and 2 kg CO₂e meet both limits only in the second case. To meet both targets at **every listed lifespan**, a single quote must stay at or below USD 2.50 and 1 kg CO₂e per container.
 
 ## Find the minimum reusable lifespan
 

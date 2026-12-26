@@ -61,12 +61,14 @@ def _wash_case(result: dict):
         )
 
 
-def _procurement_case(case: dict, supplied: dict):
-    yield _count("reusable.containers_purchased", case["containers_purchased"], "containers")
+def _procurement_case(case: dict, supplied: dict, *, summary: bool = False):
+    count = "max_containers_purchased" if summary else "containers_purchased"
+    yield _count(f"reusable.{count}", case[count], "containers")
     for name in ("cost", "emissions"):
         metric = case[name]
-        yield _quantity(f"{name}.supplied", supplied[name])
-        yield _quantity(f"{name}.allowance", metric["allowance"])
+        if not summary:
+            yield _quantity(f"{name}.supplied", supplied[name])
+            yield _quantity(f"{name}.allowance", metric["allowance"])
         attainable = metric["ceiling"] is not None
         yield _count(f"{name}.attainable", int(attainable), "indicator")
         if attainable:
@@ -74,7 +76,8 @@ def _procurement_case(case: dict, supplied: dict):
             # The input string is floored, so it can differ from the exact ceiling.
             limit = quantity(Fraction(metric["input_limit"]), supplied[name]["unit"])
             yield _quantity(f"{name}.input_limit", limit)
-        yield _quantity(f"{name}.headroom", metric["headroom"])
+        if not summary:
+            yield _quantity(f"{name}.headroom", metric["headroom"])
         yield _count(f"{name}.meets_target", int(metric["meets_target"]), "indicator")
     yield _count("meets_both", int(case["meets_both"]), "indicator")
 
@@ -124,6 +127,10 @@ def export_report_csv(raw: bytes) -> bytes:
                 "procurement_limit", index, base["service_uses"], case["lifespan_service_uses"],
                 _procurement_case(case, report["supplied"]),
             )
+        emit(
+            "procurement_all_lifespans", 0, base["service_uses"], "",
+            _procurement_case(report["all_lifespans"], report["supplied"], summary=True),
+        )
     elif report_type == "lifespan_targets":
         demand = base["service_uses"]
         for index, key in enumerate(("cost", "emissions", "both"), 1):

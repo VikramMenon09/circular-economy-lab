@@ -39,7 +39,7 @@ Successful comparisons return exit status 0. Input or filesystem errors return 1
 
 ## Procurement limits use the base input alone
 
-`procurement-limits BASE` uses the order's declared lifespans and wash factors. The [report](PROCUREMENT_LIMITS.md) gives the largest acceptable decimal inputs for reusable `acquisition_cost` and `embodied_kg_co2e` at each lifespan. A missing limit means washing alone exceeds the corresponding total. The command leaves the input unchanged.
+`procurement-limits BASE` uses the order's declared lifespans and wash factors. The [report](PROCUREMENT_LIMITS.md) gives the largest acceptable decimal inputs for reusable `acquisition_cost` and `embodied_kg_co2e` at each lifespan and across all listed lifespans. A missing limit means washing alone exceeds the corresponding total. The command leaves the input unchanged.
 
 ## Lifespan targets use the base input alone
 

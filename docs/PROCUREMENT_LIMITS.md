@@ -29,6 +29,12 @@ At 25 uses the quote exceeds the two limits by USD 7.50 and 1 kg CO₂e per cont
 
 Use the [lifespan calculation](LIFESPAN_TARGETS.md) for the inverse question of how long containers must last at the current price and emissions.
 
+## Can one quote cover all the listed lifespans?
+
+In the example, the buyer might get either 25 or 100 uses. The order with 40 purchases has to fit the same budget as the order with ten. A quote of **USD 2.50 and 1 kg CO₂e per container** works in both cases. It uses the full budget at 25 uses and leaves room at 100. The original USD 10 and 2 kg CO₂e quote fails the combined check even though it passes at 100 uses.
+
+The report takes the largest purchase count across the listed lifespans. At fixed demand, washing and the single-use targets stay constant, so buying more containers can only increase or maintain the totals for a fixed nonnegative quote. Ties and the order of the list do not affect the answer. The calculation covers only the listed cases, with no probability assigned to them. It gives no assurance at other lifespans or order sizes.
+
 ## Check the calculation
 
 Work separately in the declared currency and in kg CO₂e. Let `N` denote equivalent services, `L` total uses per container including the first, `S` the single-use factor per container, `W` the reusable wash factor per service, and `R` the supplied reusable factor per container.
@@ -66,10 +72,12 @@ The schema 1 report has type `procurement_limits`, introduced in version 0.9.0. 
 | `headroom` | Signed per-container margin, available even when the target is infeasible |
 | `meets_target` | Whether the supplied value meets this metric's target, including ties |
 
+The `all_lifespans` summary records `max_containers_purchased` and the common `ceiling`, `input_limit` and `meets_target` for each metric. Its `meets_both` is true only when the supplied quote meets both targets at every listed lifespan. If washing exceeds either budget, the corresponding limit is absent even if the other target is attainable.
+
 The [CSV companion](CSV_EXPORT.md) encodes the limit and the input as exact rational quantities. Missing limits have an explicit attainability indicator. Keep the JSON for the original decimal input strings, assumptions and provenance. The [reproduction bundle](BUNDLES.md) needs one original input. [Verification](VERIFICATION.md) reconstructs every field from its exact bytes.
 
 ## Scope
 
 The [model](MODEL.md) assumes sequential use, whole purchases and one wash for every service including the last. It gives no credit for unused life. A change in material could affect durability, wash requirements or other factors. Recalculate with consistent inputs and equivalent services before interpreting a different offer. This example cannot establish a supplier's performance, operational fleet size or environmental superiority.
 
-The [Western Australian Government's assessment overview](https://www.wa.gov.au/service/environment/environment-information-services/life-cycle-assessment-of-single-use-plastic-items-and-their-alternatives-australia-and-new-zealand) discusses sensitivity to wash choices and electricity supply. It provides background only. The overview and [terms of use](https://www.wa.gov.au/terms-of-use) were checked on 16 December 2026. All factors in this example come from the project's hypothetical input. No external factors, tables or figures are reproduced.
+The [Western Australian Government's assessment overview](https://www.wa.gov.au/service/environment/environment-information-services/life-cycle-assessment-of-single-use-plastic-items-and-their-alternatives-australia-and-new-zealand) discusses sensitivity to wash choices and electricity supply. It provides background only. The overview and [terms of use](https://www.wa.gov.au/terms-of-use) were checked on 16 and 25 December 2026. All factors in this example come from the project's hypothetical input. No external factors, tables or figures are reproduced.

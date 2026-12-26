@@ -149,6 +149,11 @@ with tempfile.TemporaryDirectory() as directory:
         if form == "json":
             limits = json.loads(shown)
             assert limits["base"] == report
+            common = limits["all_lifespans"]
+            assert common["max_containers_purchased"] == 40
+            assert common["cost"]["input_limit"] == "2.5"
+            assert common["emissions"]["input_limit"] == "1"
+            assert common["meets_both"] is False
             assert [(row["containers_purchased"], row["cost"]["input_limit"],
                      row["emissions"]["input_limit"], row["meets_both"])
                     for row in limits["limits"]] == [(40, "2.5", "1", False), (10, "10", "4", True)]
@@ -156,6 +161,7 @@ with tempfile.TemporaryDirectory() as directory:
             assert json.loads(shown.splitlines()[-1]).encode("utf-8") == original
             assert b"ACQUISITION PRICE (USD/container)" in shown
             assert b"EMBODIED EMISSIONS (kg CO2e/container)" in shown
+            assert b"Supplied quote meets both at every listed lifespan: No" in shown
     assert source.read_bytes() == original
     grid = parent / "wash-grid.json"
     grid.write_bytes((root / "examples/hypothetical-wash-grid.json").read_bytes())
@@ -452,13 +458,15 @@ with tempfile.TemporaryDirectory() as directory:
                 "exact:1", "exact:100", "exact:1", "exact:50", "exact:1", "exact:100"
             ]
         elif kind == "procurement_limits":
-            expected_rows += 2 * 16  # Both example lifespans have two attainable limits.
+            expected_rows += 2 * 16 + 10  # Two cases and the common quote limits.
             assert [r["value_exact"] for r in rows if r["metric"] == "cost.ceiling"] == [
-                "exact:5/2", "exact:10"
+                "exact:5/2", "exact:10", "exact:5/2"
             ]
             assert [r["value_exact"] for r in rows if r["metric"] == "meets_both"] == [
-                "exact:0", "exact:1"
+                "exact:0", "exact:1", "exact:0"
             ]
+            assert all(r["scope"] == "procurement_all_lifespans" and
+                       r["lifespan_service_uses"] == "" for r in rows[-10:])
         elif "cases" in data:
             expected_rows += len(data["cases"]) * (20 if kind == "wash_sensitivity" else 19)
         assert len(rows) == expected_rows
