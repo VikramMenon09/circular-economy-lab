@@ -8,6 +8,7 @@ import sys
 from . import __version__
 from .bundle import build_reproduction_bundle
 from .csv_export import export_report_csv
+from .coverage_report import build_coverage_report, encode_coverage_report
 from .files import publish_new, read_bounded, read_input
 from .demand_sensitivity import build_demand_report, encode_demand_report
 from .demand_text import encode_demand_text_report
@@ -64,6 +65,11 @@ def main(argv: list[str] | None = None) -> int:
         "demand-sensitivity",
         help="Compare independent service counts at each declared reusable lifespan",
     )
+    coverage = commands.add_parser(
+        "demand-coverage",
+        help="Count every whole order size between the smallest and largest grid "
+             "values that meets single-use cost, emissions or both",
+    )
     verification = commands.add_parser(
         "verify-report", help="Recompute a saved JSON report from its embedded inputs, offline"
     )
@@ -90,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
         "--output", type=Path,
         help="New-only CSV path; defaults to stdout; retain the original JSON for assumptions",
     )
-    for command in (comparison, targets, procurement, sensitivity, demand, verification):
+    for command in (comparison, targets, procurement, sensitivity, demand, coverage, verification):
         command.add_argument(
             "input", type=Path,
             help=(saved_help if command is verification
@@ -100,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
             command.add_argument(
                 "grid", type=Path, help="Wash-factor grid JSON file (at most 64 KiB)"
             )
-        elif command is demand:
+        elif command in (demand, coverage):
             command.add_argument(
                 "grid", type=Path, help="Demand grid JSON file (at most 64 KiB)"
             )
@@ -138,6 +144,11 @@ def main(argv: list[str] | None = None) -> int:
         elif arguments.command == "lifespan-targets":
             payload = encode_lifespan_report(
                 build_lifespan_report(raw), text=arguments.format == "text"
+            )
+        elif arguments.command == "demand-coverage":
+            payload = encode_coverage_report(
+                build_coverage_report(raw, read_input(arguments.grid)),
+                text=arguments.format == "text",
             )
         elif arguments.command == "demand-sensitivity":
             report = build_demand_report(raw, read_input(arguments.grid))

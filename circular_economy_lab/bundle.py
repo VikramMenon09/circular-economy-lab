@@ -19,6 +19,7 @@ _COMMANDS = {
     "procurement_limits": "procurement-limits",
     "wash_sensitivity": "wash-sensitivity",
     "demand_sensitivity": "demand-sensitivity",
+    "demand_coverage": "demand-coverage",
 }
 _REPLAY_NOTE = (
     "Replay uses the currently installed version; semantically equivalent "

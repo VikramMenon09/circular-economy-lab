@@ -1,5 +1,15 @@
 # Engineering and verification
 
+## Version 0.10.0 coverage across an interval of orders
+
+[`demand-coverage`](DEMAND_COVERAGE.md) summarizes an inclusive interval for each declared life. `demand_coverage.py` counts matching sizes using exact arithmetic and a sum of floors. `coverage_report.py` calls the existing comparison for the two adjacent sizes at the first loss of a joint match, when one exists. It preserves the original base and demand grid, shares the existing grid parser and limits both output views to 5,000,000 bytes.
+
+Run `python3 -m unittest discover -s tests -p 'test_*coverage*.py' -v` to check the interval solver and all report formats. The tests compare every interval inside 1–24 services with the existing comparison model at four lifespans. For the hypothetical demand example, they also check the combined count over 1–1,000,000,000 services at 32 lifespans by grouping orders by the number of services on the last container. These checks test arithmetic and reproducibility only.
+
+For a compatibility check, use the [0.9.0 source](https://github.com/VikramMenon09/circular-economy-lab/tree/29ec63850f0cd6a8ed8725b749121ed0c8034a5b) in a separate checkout. Compare the five existing commands on their example inputs, changing only the tool version in the old JSON and text. Verify the original JSON without editing it. `test_coverage_report.py` pins the digest of the previous procurement example.
+
+For the CSV pins in `test_csv_export.py`, export each JSON file from `tests/fixtures/v0.4.0` with the 0.9.0 exporter. In those bytes, replace the adjacent quoted fields `"v0.4.0","v0.9.0"` with `"v0.4.0","v0.10.0"`, preserving CRLF. Compare the transformed bytes with the 0.10.0 exports before computing SHA-256. All 649 historical rows matched in this release check.
+
 ## Version 0.9.0 procurement limits at declared lifespans
 
 [Procurement limits](PROCUREMENT_LIMITS.md) give the price and embodied emissions per container that would match the single-use totals at each supplied lifespan. Each calculation uses the existing whole-purchase and washing assumptions. It keeps exact rational margins, separates infeasible cases from zero limits and floors admissible inputs to the existing decimal grid. At fixed demand, the largest purchase count sets the common limits for the listed lifespans. The report and its review view each enforce the 5,000,000-byte cap.
@@ -64,6 +74,7 @@ The final changes and evidence are supplied for actual Claude follow-up before p
 - `text_report.py` renders that same in-memory report as a plain-text review view. It does not recalculate the model or read a report from an untrusted file. Use the normal comparison entry point to construct the validated report first.
 - `wash_sensitivity.py` validates the separate grid and bounds the full case count before comparisons. It uses the unchanged model with replaced washing factors and retains a complete original base report. `wash_text.py` presents the resulting grid, exact quantities, provenance and both original inputs; it reuses the existing internal literal/quantity formatting helpers and base text report, without recalculating quantities.
 - `files.py` reads a bounded regular file and publishes a new complete report. It has no model logic.
+- `demand_coverage.py` solves each interval. `coverage_report.py` attaches shares, reversal evidence and source snapshots.
 - `demand_sensitivity.py` validates a separate demand grid, bounds its demand/lifespan product before model calls, and preserves the complete original base report. Every independent case recomputes both packaging options and the per-service denominator at that demand. `demand_text.py` displays those quantities and both recoverable inputs without model arithmetic. The new module shares existing strict JSON, integer and provenance helpers without changing the base schema.
 - `lifespan.py` solves for the minimum lifespan at fixed demand. `lifespan_report.py` keeps the boundary comparisons and original inputs.
 - `procurement.py` solves for the per-container limits at each declared lifespan. `procurement_report.py` renders the supplied factors, exact ceilings, usable input strings and signed margins with the original base report.
@@ -74,7 +85,7 @@ The final changes and evidence are supplied for actual Claude follow-up before p
 
 No network, database, telemetry or runtime third-party packages are involved. Setuptools is a build dependency. The input is an untrusted document, not executable instructions; citation strings are recorded and never fetched by the program.
 
-Demand grids contain 1–32 distinct integer counts from 1 to 1,000,000,000, with at most 256 demand/lifespan cases. Both demand encoders enforce a 5,000,000-byte output cap. Tests cover a hand-worked replenishment reversal, same-demand baselines/denominators, declared order, exact tiny/large factors, original-byte recovery, text quantity labels/units and normal CLI failure paths. The installed check exercises both demand formats and replays recovered inputs outside the checkout. Cases are independent alternatives, not a cumulative purchase schedule or demand forecast.
+For `demand-sensitivity`, demand grids contain 1–32 distinct integer counts from 1 to 1,000,000,000, with at most 256 demand/lifespan cases. Both demand encoders enforce a 5,000,000-byte output cap. Tests cover a hand-worked replenishment reversal, same-demand baselines/denominators, declared order, exact tiny/large factors, original-byte recovery, text quantity labels/units and normal CLI failure paths. The installed check exercises both demand formats and replays recovered inputs outside the checkout. Cases are independent alternatives, not a cumulative purchase schedule or demand forecast.
 
 The washing-grid parser shares strict bounded JSON and provenance helpers with the base parser. Both retain their own exact schema. Numeric duplicate factors are rejected even when their decimal spellings differ. Up to eight values on each axis are accepted only when the axis/lifespan product is at most 256 cases. JSON and text grid reports are capped at 5,000,000 encoded bytes before output publication. The original base source and proposed grid source remain separate snapshots; their recorded provenance does not establish that independently crossed combinations are physically feasible.
 

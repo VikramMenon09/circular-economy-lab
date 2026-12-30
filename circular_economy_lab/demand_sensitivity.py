@@ -53,6 +53,22 @@ def parse_demand_grid(raw: bytes) -> DemandGrid:
     return DemandGrid(demands, kind, description, sources)
 
 
+def demand_source(grid_raw: bytes, grid: DemandGrid) -> dict:
+    """Keep the same recoverable grid snapshot in both demand workflows."""
+    return {
+        "grid_input": {
+            "sha256": hashlib.sha256(grid_raw).hexdigest(),
+            "encoding": "UTF-8",
+            "original_json": grid_raw.decode("utf-8"),
+        },
+        "grid_provenance": {
+            "kind": grid.provenance_kind,
+            "description": grid.provenance_description,
+            "sources": list(grid.provenance_sources),
+        },
+    }
+
+
 def build_demand_report(base_raw: bytes, grid_raw: bytes) -> dict:
     """Retain the complete base and recompute both options at each demand.
 
@@ -86,16 +102,7 @@ def build_demand_report(base_raw: bytes, grid_raw: bytes) -> dict:
         "report_type": "demand_sensitivity",
         "tool": {"name": "circular-economy-lab", "version": __version__},
         "base": base,
-        "grid_input": {
-            "sha256": hashlib.sha256(grid_raw).hexdigest(),
-            "encoding": "UTF-8",
-            "original_json": grid_raw.decode("utf-8"),
-        },
-        "grid_provenance": {
-            "kind": grid.provenance_kind,
-            "description": grid.provenance_description,
-            "sources": list(grid.provenance_sources),
-        },
+        **demand_source(grid_raw, grid),
         "grid": {
             "service_uses": list(grid.service_uses),
             "lifespans": list(scenario.lifespans),

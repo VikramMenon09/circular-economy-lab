@@ -259,8 +259,32 @@ with tempfile.TemporaryDirectory() as directory:
         assert target.read_bytes() == module.stdout
         assert demand_source.read_bytes() == demand_original
         assert demand_grid.read_bytes() == demand_grid_original
+    coverage_path = parent / "coverage-report.json"
+    for fmt in ("json", "text"):
+        target = coverage_path.with_suffix("." + fmt)
+        args = ["demand-coverage", str(demand_source), str(demand_grid), "--format", fmt]
+        saved = subprocess.run(
+            [command, *args, "--output", str(target)], cwd=parent,
+            env=environment, capture_output=True, check=True, timeout=10,
+        )
+        module = subprocess.run(
+            [sys.executable, "-I", "-m", "circular_economy_lab", *args],
+            cwd=parent, env=environment, capture_output=True, check=True, timeout=10,
+        )
+        assert saved.stdout == saved.stderr == module.stderr == b""
+        assert target.read_bytes() == module.stdout
+        if fmt == "json":
+            short, long = json.loads(module.stdout)["coverage"]
+            assert short["both"]["matching_share"]["exact"] == "3/7"
+            assert long["both"]["matching_count"] == 6
+            assert [c["service_uses"] for c in short["joint_reversal"]] == [4, 5]
+        else:
+            assert b"3/7" in module.stdout and b"6/7" in module.stdout
+            assert json.loads(module.stdout.splitlines()[-1]).encode("utf-8") == demand_grid_original
+    assert demand_source.read_bytes() == demand_original
+    assert demand_grid.read_bytes() == demand_grid_original
     current_reports = [report_path, parent / "wash-report.json", parent / "demand-report.json",
-                       lifespan_path, limits_path]
+                       lifespan_path, limits_path, coverage_path]
     for source in current_reports:
         original_report = source.read_bytes()
         for format_name in ("json", "text"):
@@ -296,7 +320,9 @@ with tempfile.TemporaryDirectory() as directory:
         # A forged rounded value must fail even when its authoritative fraction
         # remains correct. Both producers and verifiers run from the installed wheel.
         altered = json.loads(original_report)
-        if source == limits_path:
+        if source == coverage_path:
+            altered["coverage"][0]["both"]["matching_share"]["decimal"] = "1.000000"
+        elif source == limits_path:
             altered["limits"][0]["cost"]["ceiling"]["decimal"] = "999.000000"
         else:
             case = (altered.get("boundary_cases") or altered.get("cases")
@@ -312,7 +338,7 @@ with tempfile.TemporaryDirectory() as directory:
         assert rejected.stdout == b""
         assert b"Traceback" not in rejected.stderr
         assert not (parent / "must-not-exist.json").exists()
-        if source in (lifespan_path, limits_path):
+        if source in (lifespan_path, limits_path, coverage_path):
             continue  # These reports did not exist in 0.4.0.
         # These synthesized cases check label normalization. The pinned real
         # 0.4.0 reports are verified below to protect historical compatibility.
@@ -357,11 +383,12 @@ with tempfile.TemporaryDirectory() as directory:
         operation = {
             "comparison": "compare", "wash_sensitivity": "wash-sensitivity",
             "demand_sensitivity": "demand-sensitivity",
+            "demand_coverage": "demand-coverage",
             "lifespan_targets": "lifespan-targets",
             "procurement_limits": "procurement-limits",
         }[report_type]
         input_names = ["inputs/base.json"]
-        if report_type in ("wash_sensitivity", "demand_sensitivity"):
+        if report_type in ("wash_sensitivity", "demand_sensitivity", "demand_coverage"):
             input_names.append("inputs/grid.json")
         replay_command = ["circular-economy-lab", operation, *input_names, "--output", "replayed-report.json"]
         target = parent / f"bundle-{index}.zip"
@@ -467,6 +494,15 @@ with tempfile.TemporaryDirectory() as directory:
             ]
             assert all(r["scope"] == "procurement_all_lifespans" and
                        r["lifespan_service_uses"] == "" for r in rows[-10:])
+        elif kind == "demand_coverage":
+            # Three bounds/count rows, three metrics per life, one two-size reversal.
+            expected_rows += 3 + 3 * (6 + 5) + 2 * 3
+            assert [r["value_exact"] for r in rows if r["metric"] == "both.matching_share"] == [
+                "exact:3/7", "exact:6/7"
+            ]
+            assert [r["service_uses"] for r in rows if r["scope"] == "demand_reversal"] == [
+                "4", "4", "4", "5", "5", "5"
+            ]
         elif "cases" in data:
             expected_rows += len(data["cases"]) * (20 if kind == "wash_sensitivity" else 19)
         assert len(rows) == expected_rows
@@ -506,7 +542,7 @@ with tempfile.TemporaryDirectory() as directory:
     print(json.dumps({"historical_bundle_sha256": historical_bundle_sha256}, sort_keys=True))
     print(json.dumps({"historical_csv_sha256": historical_csv_sha256}, sort_keys=True))
 print(
-    "Installed CLI passed for all five calculation reports. "
+    "Installed CLI passed for all six calculation reports. "
     "Checked JSON and text, verification, replay, CSV export, file preservation "
     "and historical 0.4.0 compatibility for the original three reports."
 )
