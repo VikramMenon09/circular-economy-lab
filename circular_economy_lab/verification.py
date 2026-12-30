@@ -5,6 +5,7 @@ import json
 import re
 
 from . import __version__
+from .coverage_report import build_coverage_report
 from .demand_sensitivity import build_demand_report
 from .inputs import (
     InputError,
@@ -20,8 +21,10 @@ from .report import build_report
 from .wash_sensitivity import build_wash_report
 
 MAX_REPORT_BYTES = 5_000_000
-SUPPORTED_PRODUCER_VERSIONS = ("0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0")
-GRID_REPORT_TYPES = ("wash_sensitivity", "demand_sensitivity")
+SUPPORTED_PRODUCER_VERSIONS = (
+    "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "0.10.0",
+)
+GRID_REPORT_TYPES = ("wash_sensitivity", "demand_sensitivity", "demand_coverage")
 
 
 def _read_report(raw: bytes) -> dict:
@@ -108,10 +111,12 @@ def verify_report(raw: bytes) -> dict:
         *GRID_REPORT_TYPES, "lifespan_targets", "procurement_limits",
     ):
         raise InputError("Report type is not supported")
-    if report_type == "lifespan_targets" and version not in ("0.8.0", "0.9.0"):
+    if report_type == "lifespan_targets" and version not in ("0.8.0", "0.9.0", "0.10.0"):
         raise InputError("Lifespan targets are not supported for this producer version")
-    if report_type == "procurement_limits" and version != "0.9.0":
+    if report_type == "procurement_limits" and version not in ("0.9.0", "0.10.0"):
         raise InputError("Procurement limits are not supported for this producer version")
+    if report_type == "demand_coverage" and version != "0.10.0":
+        raise InputError("Demand coverage is not supported for this producer version")
     base = report if report_type == "comparison" else report.get("base")
     if not isinstance(base, dict):
         raise InputError("Report must contain a base report object")
@@ -127,6 +132,8 @@ def verify_report(raw: bytes) -> dict:
         expected = build_procurement_report(originals[0][1])
     elif report_type == "wash_sensitivity":
         expected = build_wash_report(originals[0][1], originals[1][1])
+    elif report_type == "demand_coverage":
+        expected = build_coverage_report(originals[0][1], originals[1][1])
     else:
         expected = build_demand_report(originals[0][1], originals[1][1])
     expected["tool"]["version"] = version

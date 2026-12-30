@@ -6,6 +6,7 @@ from io import StringIO
 import json
 
 from . import __version__
+from .coverage_report import TARGETS
 from .inputs import InputError
 from .model import quantity
 from .verification import GRID_REPORT_TYPES, verify_report
@@ -82,6 +83,18 @@ def _procurement_case(case: dict, supplied: dict, *, summary: bool = False):
     yield _count("meets_both", int(case["meets_both"]), "indicator")
 
 
+def _coverage_case(case: dict):
+    for target in TARGETS:
+        result = case[target]
+        yield _count(f"{target}.matching_count", result["matching_count"], "order sizes")
+        yield _quantity(f"{target}.matching_share", result["matching_share"])
+        has_miss = result["first_miss_after_match"] is not None
+        yield _count(f"{target}.has_reversal", int(has_miss), "indicator")
+        for key in ("first_match", "first_miss_after_match", "last_match"):
+            if result[key] is not None:
+                yield _count(f"{target}.{key}", result[key], "service uses")
+
+
 def export_report_csv(raw: bytes) -> bytes:
     """Verify one saved report and return its deterministic numeric companion.
 
@@ -121,7 +134,23 @@ def export_report_csv(raw: bytes) -> bytes:
             "base_reusable", index, base["service_uses"], result["lifespan_service_uses"],
             _reusable(result),
         )
-    if report_type == "procurement_limits":
+    if report_type == "demand_coverage":
+        grid = report["grid"]
+        emit("demand_range", 0, "", "", [
+            _count("lower_service_uses", grid["lower_service_uses"], "service uses"),
+            _count("upper_service_uses", grid["upper_service_uses"], "service uses"),
+            _count("order_size_count", grid["order_size_count"], "order sizes"),
+        ])
+        for index, case in enumerate(report["coverage"], 1):
+            life = case["lifespan_service_uses"]
+            emit("demand_coverage", index, "", life, _coverage_case(case))
+            for trial in case["joint_reversal"]:
+                emit("demand_reversal", index, trial["service_uses"], life, [
+                    _count("reusable.containers_purchased", trial["containers_purchased"], "containers"),
+                    _quantity("difference_reusable_minus_single_use.cost", trial["cost_difference"]),
+                    _quantity("difference_reusable_minus_single_use.emissions", trial["emissions_difference"]),
+                ])
+    elif report_type == "procurement_limits":
         for index, case in enumerate(report["limits"], 1):
             emit(
                 "procurement_limit", index, base["service_uses"], case["lifespan_service_uses"],

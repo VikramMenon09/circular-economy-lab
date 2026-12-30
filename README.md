@@ -6,6 +6,16 @@ This is a small, transparent accounting tool. It is not a certified life-cycle a
 
 Python 3.11 or newer is required. There are no runtime dependencies or network requests.
 
+## Check a range of order sizes
+
+At which order size does buying another container put a reusable option over budget? [Demand coverage](docs/DEMAND_COVERAGE.md) counts the whole order sizes that meet the single-use cost and emissions targets between the smallest and largest values in a demand grid.
+
+```sh
+python3 -m circular_economy_lab demand-coverage examples/hypothetical-demand-packaging.json examples/hypothetical-demand-grid.json --format text
+```
+
+In the hypothetical example, each reusable container lasts four or eight uses. At four uses, **3 of 7** order sizes meet both targets. Orders of 4, 7 and 8 qualify. The fifth service requires a second container, which puts both totals above single-use. At eight uses, **6 of 7** sizes qualify. These shares count possible order sizes. Predicting how often each size occurs would require separate demand data.
+
 ## Check a supplier quote
 
 For a fixed order, what price and embodied emissions per reusable container would meet the single-use totals? The [procurement limits report](docs/PROCUREMENT_LIMITS.md) shows both limits after washing, the margin on the supplied figures and the largest values you can enter without exceeding either limit.
@@ -35,6 +45,7 @@ For 1,000 services the model needs **50 uses per container to match emissions an
 | What lifespan meets each target at this demand? | [`lifespan-targets`](docs/LIFESPAN_TARGETS.md) |
 | How do washing costs and emissions affect the result? | [`wash-sensitivity`](docs/WASH_SENSITIVITY.md) |
 | How do whole-container replacements affect different order sizes? | [`demand-sensitivity`](docs/DEMAND_SENSITIVITY.md) |
+| How many sizes in a range meet the targets, including sizes between samples? | [`demand-coverage`](docs/DEMAND_COVERAGE.md) |
 | Can I reproduce a saved JSON report from its inputs? | [`verify-report`](docs/VERIFICATION.md) |
 | How do I share a report, its inputs and replay instructions? | [`bundle-report`](docs/BUNDLES.md) |
 | How do I export verified quantities for analysis? | [`export-csv`](docs/CSV_EXPORT.md) |
