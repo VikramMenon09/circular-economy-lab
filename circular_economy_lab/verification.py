@@ -16,15 +16,16 @@ from .inputs import (
     _unique_object,
 )
 from .lifespan_report import build_lifespan_report
+from .mix_report import build_order_mix_report
 from .procurement_report import build_procurement_report
 from .report import build_report
 from .wash_sensitivity import build_wash_report
 
 MAX_REPORT_BYTES = 5_000_000
 SUPPORTED_PRODUCER_VERSIONS = (
-    "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "0.10.0",
+    "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "0.10.0", "0.11.0",
 )
-GRID_REPORT_TYPES = ("wash_sensitivity", "demand_sensitivity", "demand_coverage")
+GRID_REPORT_TYPES = ("wash_sensitivity", "demand_sensitivity", "demand_coverage", "order_mix")
 
 
 def _read_report(raw: bytes) -> dict:
@@ -111,12 +112,14 @@ def verify_report(raw: bytes) -> dict:
         *GRID_REPORT_TYPES, "lifespan_targets", "procurement_limits",
     ):
         raise InputError("Report type is not supported")
-    if report_type == "lifespan_targets" and version not in ("0.8.0", "0.9.0", "0.10.0"):
+    if report_type == "lifespan_targets" and version not in ("0.8.0", "0.9.0", "0.10.0", "0.11.0"):
         raise InputError("Lifespan targets are not supported for this producer version")
-    if report_type == "procurement_limits" and version not in ("0.9.0", "0.10.0"):
+    if report_type == "procurement_limits" and version not in ("0.9.0", "0.10.0", "0.11.0"):
         raise InputError("Procurement limits are not supported for this producer version")
-    if report_type == "demand_coverage" and version != "0.10.0":
+    if report_type == "demand_coverage" and version not in ("0.10.0", "0.11.0"):
         raise InputError("Demand coverage is not supported for this producer version")
+    if report_type == "order_mix" and version != "0.11.0":
+        raise InputError("Order mix is not supported for this producer version")
     base = report if report_type == "comparison" else report.get("base")
     if not isinstance(base, dict):
         raise InputError("Report must contain a base report object")
@@ -134,6 +137,8 @@ def verify_report(raw: bytes) -> dict:
         expected = build_wash_report(originals[0][1], originals[1][1])
     elif report_type == "demand_coverage":
         expected = build_coverage_report(originals[0][1], originals[1][1])
+    elif report_type == "order_mix":
+        expected = build_order_mix_report(originals[0][1], originals[1][1])
     else:
         expected = build_demand_report(originals[0][1], originals[1][1])
     expected["tool"]["version"] = version

@@ -55,45 +55,55 @@ def totals(
     }
 
 
-def compare(scenario: Scenario) -> dict:
-    """Compare a validated scenario over sequential, fully utilized container lives."""
+def reusable_case(scenario: Scenario, lifespan: int, containers: int) -> dict:
+    """Charge each purchased container and one wash per service at fixed demand."""
     n = scenario.service_uses
     baseline_cost = n * scenario.single_use.acquisition_cost
     baseline_emissions = n * scenario.single_use.embodied_kg_co2e
-    cases = []
-    for lifespan in scenario.lifespans:
-        containers = (n + lifespan - 1) // lifespan
-        acquisition = containers * scenario.reusable.acquisition_cost
-        embodied = containers * scenario.reusable.embodied_kg_co2e
-        washing_cost = n * scenario.wash_cost_per_use
-        washing_emissions = n * scenario.wash_kg_co2e_per_use
-        cost = acquisition + washing_cost
-        emissions = embodied + washing_emissions
-        result = totals(containers, cost, emissions, scenario)
-        result.update(
-            {
-                "lifespan_service_uses": lifespan,
-                "unused_service_capacity": containers * lifespan - n,
-                "components": {
-                    "acquisition_cost": quantity(acquisition, scenario.currency),
-                    "washing_cost": quantity(washing_cost, scenario.currency),
-                    "embodied_emissions": quantity(embodied, "kg CO2e"),
-                    "washing_emissions": quantity(washing_emissions, "kg CO2e"),
-                },
-                "difference_reusable_minus_single_use": {
-                    "cost": quantity(cost - baseline_cost, scenario.currency),
-                    "emissions": quantity(emissions - baseline_emissions, "kg CO2e"),
-                    "cost_per_service": quantity(
-                        (cost - baseline_cost) / n, f"{scenario.currency}/service use"
-                    ),
-                    "emissions_per_service": quantity(
-                        (emissions - baseline_emissions) / n, "kg CO2e/service use"
-                    ),
-                },
-            }
-        )
-        cases.append(result)
+    acquisition = containers * scenario.reusable.acquisition_cost
+    embodied = containers * scenario.reusable.embodied_kg_co2e
+    washing_cost = n * scenario.wash_cost_per_use
+    washing_emissions = n * scenario.wash_kg_co2e_per_use
+    cost = acquisition + washing_cost
+    emissions = embodied + washing_emissions
+    result = totals(containers, cost, emissions, scenario)
+    result.update(
+        {
+            "lifespan_service_uses": lifespan,
+            "unused_service_capacity": containers * lifespan - n,
+            "components": {
+                "acquisition_cost": quantity(acquisition, scenario.currency),
+                "washing_cost": quantity(washing_cost, scenario.currency),
+                "embodied_emissions": quantity(embodied, "kg CO2e"),
+                "washing_emissions": quantity(washing_emissions, "kg CO2e"),
+            },
+            "difference_reusable_minus_single_use": {
+                "cost": quantity(cost - baseline_cost, scenario.currency),
+                "emissions": quantity(emissions - baseline_emissions, "kg CO2e"),
+                "cost_per_service": quantity(
+                    (cost - baseline_cost) / n, f"{scenario.currency}/service use"
+                ),
+                "emissions_per_service": quantity(
+                    (emissions - baseline_emissions) / n, "kg CO2e/service use"
+                ),
+            },
+        }
+    )
+    return result
+
+
+def compare(scenario: Scenario) -> dict:
+    """Compare a validated scenario over sequential, fully utilized container lives."""
+    n = scenario.service_uses
     return {
-        "single_use": totals(n, baseline_cost, baseline_emissions, scenario),
-        "reusable_sensitivity": cases,
+        "single_use": totals(
+            n,
+            n * scenario.single_use.acquisition_cost,
+            n * scenario.single_use.embodied_kg_co2e,
+            scenario,
+        ),
+        "reusable_sensitivity": [
+            reusable_case(scenario, lifespan, (n + lifespan - 1) // lifespan)
+            for lifespan in scenario.lifespans
+        ],
     }

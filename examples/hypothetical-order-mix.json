@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "order_sizes": [
+    {"service_uses": 60, "orders": 2},
+    {"service_uses": 180, "orders": 1}
+  ],
+  "provenance": {
+    "kind": "hypothetical",
+    "description": "Three invented orders for equivalent services. In the pooled scenario a washed container can serve the next order immediately. No delivery, handling or storage charges are added. The counts are illustrative and do not represent measured demand.",
+    "sources": []
+  }
+}

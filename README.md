@@ -6,6 +6,16 @@ This is a small, transparent accounting tool. It is not a certified life-cycle a
 
 Python 3.11 or newer is required. There are no runtime dependencies or network requests.
 
+## Can orders share reusable containers?
+
+Two orders need 60 services each and a third needs 180. At a lifespan of 100 uses, buying separately takes **four containers**. If washed containers can move straight to the next order, the same 300 services take **three containers**.
+
+```sh
+python3 -m circular_economy_lab order-mix examples/hypothetical-packaging.json examples/hypothetical-order-mix.json --format text
+```
+
+In this hypothetical example, separate purchases and washing cost USD 55. Sharing costs USD 45, tying single-use cost. Modeled emissions are 11 kg CO₂e for separate purchases, 9 for sharing and 15 for single-use. Sharing leaves no room for extra costs if the goal is to match single-use on both measures. The [worked example](docs/ORDER_MIX.md) explains what has to be true for containers to carry over and how to check a different mix.
+
 ## Check a range of order sizes
 
 At which order size does buying another container put a reusable option over budget? [Demand coverage](docs/DEMAND_COVERAGE.md) counts the whole order sizes that meet the single-use cost and emissions targets between the smallest and largest values in a demand grid.
@@ -45,6 +55,7 @@ For 1,000 services the model needs **50 uses per container to match emissions an
 | What lifespan meets each target at this demand? | [`lifespan-targets`](docs/LIFESPAN_TARGETS.md) |
 | How do washing costs and emissions affect the result? | [`wash-sensitivity`](docs/WASH_SENSITIVITY.md) |
 | How do whole-container replacements affect different order sizes? | [`demand-sensitivity`](docs/DEMAND_SENSITIVITY.md) |
+| How do purchases change if washed containers can move between orders? | [`order-mix`](docs/ORDER_MIX.md) |
 | How many sizes in a range meet the targets, including sizes between samples? | [`demand-coverage`](docs/DEMAND_COVERAGE.md) |
 | Can I reproduce a saved JSON report from its inputs? | [`verify-report`](docs/VERIFICATION.md) |
 | How do I share a report, its inputs and replay instructions? | [`bundle-report`](docs/BUNDLES.md) |

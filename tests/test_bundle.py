@@ -297,7 +297,7 @@ class BundleTests(unittest.TestCase):
                 (prefix + ("single_use", "cost", "unit"), "wrong unit"),
                 (prefix + ("input", "sha256"), "0" * 64),
                 (prefix + ("model_notes", 0), "Unverified replacement note"),
-                (("tool", "version"), "0.11.0"),
+                (("tool", "version"), "0.12.0"),
             ]
             if report_type != "comparison":
                 mutations.extend([

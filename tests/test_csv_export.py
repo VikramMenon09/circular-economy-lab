@@ -40,21 +40,21 @@ WASH_METRICS = (
     "wash_cost_per_use", "wash_kg_co2e_per_use", *REUSABLE_METRICS,
     *("difference_from_base_same_lifespan." + name for name in TOTALS),
 )
-# CSV pins include exporter version 0.10.0 and the exact schema 1 wire bytes.
+# CSV pins include exporter version 0.11.0 and the exact schema 1 wire bytes.
 # Exporter-version or wire changes require compatibility review; never silently
 # normalize the exporter version or refresh these hashes to hide a change.
 HISTORICAL = {
     "comparison": (
         "4288747d38f9793c94d74f6b130b9c918cc10775251370d6d6269b2d2917b177", 33,
-        "038101d096f7c5252aa509301f8988eb013329765bbf21905e4e2722991d4450",
+        "a63b1069f62718c4bf643588a7b67fa9fe327482fcff55d25a2455c54d65143b",
     ),
     "wash": (
         "c90849474d7cb23769aea4dd5959b70ea349adc8c1e464217e1c17645c797b26", 393,
-        "60552e821afa47d19c6d2ef28ccd4d52b7949675728f8ba79c80eded276a3e22",
+        "87bc4b698deeb96bc19775516808df9259645901286d1c175fa4305e8a3d5c82",
     ),
     "demand": (
         "09db2101c3d7179d47d0e30f5720570d8793997eb3cc09ebf5a7fc6d84ac527e", 223,
-        "99c9ccd7c5600254df5b413c9df15f75156f5c6c5f8763cf800e3ef2682d184c",
+        "94c8ccf1b01e5d862aaef9fb2495486bdf092fbe928d99aa4866fb79952c6d3f",
     ),
 }
 
@@ -359,7 +359,7 @@ class CsvExportTests(unittest.TestCase):
                 (base_path + ("single_use", "containers_purchased"), True),
                 (base_path + ("input", "sha256"), "0" * 64),
                 (base_path + ("model_notes", 0), "Changed model note"),
-                (("tool", "version"), "0.11.0"),
+                (("tool", "version"), "0.12.0"),
             ]
             if "base" in report:
                 mutations.extend([

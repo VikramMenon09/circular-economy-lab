@@ -14,6 +14,7 @@ from .demand_sensitivity import build_demand_report, encode_demand_report
 from .demand_text import encode_demand_text_report
 from .inputs import InputError
 from .lifespan_report import build_lifespan_report, encode_lifespan_report
+from .mix_report import build_order_mix_report, encode_order_mix_report
 from .procurement_report import build_procurement_report, encode_procurement_report
 from .report import build_report, encode_report
 from .text_report import encode_text_report
@@ -70,6 +71,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Count every whole order size between the smallest and largest grid "
              "values that meets single-use cost, emissions or both",
     )
+    mix = commands.add_parser(
+        "order-mix",
+        help="Compare buying separately for each order with sharing reusable "
+             "containers across sequential orders",
+    )
     verification = commands.add_parser(
         "verify-report", help="Recompute a saved JSON report from its embedded inputs, offline"
     )
@@ -96,7 +102,7 @@ def main(argv: list[str] | None = None) -> int:
         "--output", type=Path,
         help="New-only CSV path; defaults to stdout; retain the original JSON for assumptions",
     )
-    for command in (comparison, targets, procurement, sensitivity, demand, coverage, verification):
+    for command in (comparison, targets, procurement, sensitivity, demand, coverage, mix, verification):
         command.add_argument(
             "input", type=Path,
             help=(saved_help if command is verification
@@ -109,6 +115,10 @@ def main(argv: list[str] | None = None) -> int:
         elif command in (demand, coverage):
             command.add_argument(
                 "grid", type=Path, help="Demand grid JSON file (at most 64 KiB)"
+            )
+        elif command is mix:
+            command.add_argument(
+                "mix", type=Path, help="Order sizes and counts in UTF-8 JSON (at most 64 KiB)"
             )
         command.add_argument(
             "--output", type=Path,
@@ -144,6 +154,11 @@ def main(argv: list[str] | None = None) -> int:
         elif arguments.command == "lifespan-targets":
             payload = encode_lifespan_report(
                 build_lifespan_report(raw), text=arguments.format == "text"
+            )
+        elif arguments.command == "order-mix":
+            payload = encode_order_mix_report(
+                build_order_mix_report(raw, read_input(arguments.mix)),
+                text=arguments.format == "text",
             )
         elif arguments.command == "demand-coverage":
             payload = encode_coverage_report(

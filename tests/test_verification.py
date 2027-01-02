@@ -113,7 +113,7 @@ class VerificationTests(unittest.TestCase):
     def test_original_report_types_and_supported_versions_have_exact_receipts(self):
         self.assertEqual(
             verification.SUPPORTED_PRODUCER_VERSIONS,
-            ("0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "0.10.0"),
+            ("0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "0.10.0", "0.11.0"),
         )
         for kind, report in reports().items():
             sources = [("base", BASE_RAW)]
@@ -268,7 +268,7 @@ class VerificationTests(unittest.TestCase):
             changed = deepcopy(original)
             changed["tool"]["name"] = name
             self.reject(changed)
-        for version in (None, [], {}, True, 4, "0.3.0", "0.11.0", "0.4.0 ", "0.5.0-dev"):
+        for version in (None, [], {}, True, 4, "0.3.0", "0.12.0", "0.4.0 ", "0.5.0-dev"):
             changed = deepcopy(original)
             changed["tool"]["version"] = version
             self.reject(changed)

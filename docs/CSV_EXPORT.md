@@ -1,6 +1,6 @@
 # Export verified report quantities to CSV
 
-Version 0.7.0 adds `export-csv`: a numeric companion for comparison, washing-sensitivity and demand-sensitivity JSON reports. Version 0.8.0 adds [lifespan targets](LIFESPAN_TARGETS.md). Version 0.9.0 adds [procurement limits](PROCUREMENT_LIMITS.md). Version 0.10.0 adds [demand coverage](DEMAND_COVERAGE.md). The exporter verifies the entire saved report against its embedded original inputs before producing any rows. Researchers and procurement teams can compare the quantities in a table without manually extracting nested JSON.
+`export-csv` provides a numeric companion for comparison, washing-sensitivity and demand-sensitivity JSON reports. Version 0.8.0 adds [lifespan targets](LIFESPAN_TARGETS.md). Version 0.9.0 adds [procurement limits](PROCUREMENT_LIMITS.md). Version 0.10.0 adds [demand coverage](DEMAND_COVERAGE.md). Version 0.11.0 adds [order mixes](ORDER_MIX.md). The exporter verifies the entire saved report against its embedded original inputs before producing any rows. Researchers and procurement teams can compare the quantities in a table without manually extracting nested JSON.
 
 **Retain the original JSON with the CSV.** The CSV deliberately omits names, boundary descriptions, citations, provenance prose, source text and model notes. Those are necessary to interpret the quantities. CSV is not a standalone research report or a substitute for a [reproduction bundle](BUNDLES.md).
 
@@ -34,12 +34,12 @@ csv_schema_version,report_type,producer_version,exporter_version,scope,case_id,s
 | Column | Meaning |
 | --- | --- |
 | `csv_schema_version` | `1`; this is a separate CSV schema, not the JSON report schema. |
-| `report_type` | `comparison`, `wash_sensitivity`, `demand_sensitivity`, `lifespan_targets`, `procurement_limits` or `demand_coverage`. |
+| `report_type` | `comparison`, `wash_sensitivity`, `demand_sensitivity`, `lifespan_targets`, `procurement_limits`, `demand_coverage` or `order_mix`. |
 | `producer_version`, `exporter_version` | Declared report producer and current exporter, with a literal `v` prefix, such as `v0.7.0`. |
-| `scope` | `base_single_use`, `base_reusable`, `wash_case`, `demand_case`, `lifespan_target`, `lifespan_boundary`, `procurement_limit`, `procurement_all_lifespans`, `demand_range`, `demand_coverage` or `demand_reversal`. |
-| `case_id` | `0` for base single-use and the all-lifespans procurement summary; one-based declared lifespan position for base reusable and procurement limits; the original stored case ID for sensitivity rows. Target, boundary and coverage IDs are described below. IDs are local to a scope and report. |
-| `service_uses` | Base demand for base, wash, procurement and lifespan rows, or the actual order size for a demand case or reversal. Range and coverage rows leave this field blank. |
-| `lifespan_service_uses` | The row's reusable lifespan, blank for base single-use, range, lifespan target and procurement summary rows. A demand case's matching single-use rows retain its lifespan context. |
+| `scope` | `base_single_use`, `base_reusable`, `wash_case`, `demand_case`, `lifespan_target`, `lifespan_boundary`, `procurement_limit`, `procurement_all_lifespans`, `demand_range`, `demand_coverage`, `demand_reversal` or the [order mix scopes](#order-mix-rows). |
+| `case_id` | `0` for base single-use and the all-lifespans procurement summary; one-based declared lifespan position for base reusable and procurement limits; the original stored case ID for sensitivity rows. Target, boundary, coverage and order mix IDs are described below. IDs are local to a scope and report. |
+| `service_uses` | Base demand for base, wash, procurement and lifespan rows, or the actual order size for a demand case or reversal. Order mix rows carry the mix total except for `mix_order_size`, which carries the services per order. Range and coverage rows leave this field blank. |
+| `lifespan_service_uses` | The row's reusable lifespan, blank for base single-use, range, lifespan target, order mix summary, mix single-use and procurement summary rows. A demand case's matching single-use rows retain its lifespan context. |
 | `metric` | A fixed label from the groups below, never a supplied case name. |
 | `value_exact` | Literal `exact:` followed by the canonical integer or rational, such as `exact:-2/3`. Strip the prefix before parsing it as a fraction. |
 | `value_decimal` | The report's signed six-place, half-even rounded decimal token; integer counts use six zero decimal places. No float recalculation. |
@@ -49,7 +49,7 @@ csv_schema_version,report_type,producer_version,exporter_version,scope,case_id,s
 
 In a sensitivity report, base rows also carry the parent report's grid hash and provenance kind for context; those original base quantities do not depend on the grid.
 
-The combination of report hash, scope, case ID and metric identifies a row. Reformatting otherwise valid outer JSON changes the report hash and CSV, while unchanged embedded input bytes keep their source hashes.
+The combination of report hash, scope, case ID, service count and metric identifies a row. Reformatting otherwise valid outer JSON changes the report hash and CSV, while unchanged embedded input bytes keep their source hashes.
 
 Rows appear in this order:
 
@@ -64,7 +64,27 @@ For procurement, the allowance covers the entire order. The supplied factor, cei
 
 Every report includes its original base exactly once, even when its demand or washing assumptions are absent from the varied grid. With L base lifespans, there are `5 + 14L` base rows, plus twenty rows per wash case or nineteen per demand case. The comparison, wash and demand examples produce 33, 393 and 223 rows respectively, excluding the header. The lifespan example produces 95 rows comprising 33 base rows, six target rows and 56 boundary rows.
 
-Do not sum alternative cases as though they were successive periods. Do not add totals to their components or per-service values. Signed differences retain the JSON meaning: reusable minus single-use at the same demand, or a wash case minus the original reusable case at the same lifespan. A negative difference is not a general product recommendation or persistent break-even claim.
+Treat plans and lifespans as alternatives. Summing totals with components or per-service values would count quantities twice. Reusable differences subtract single-use at the same demand. Washing sensitivity also subtracts the base reusable case at that lifespan. The order mix comparison subtracts the pooled plan from separate orders.
+
+## Order mix rows
+
+After the original base rows, the [three-order example](ORDER_MIX.md)
+uses case ID 0 for `order_mix` (total orders and total services) and
+`mix_single_use` (the five single-use rows for the mix). Both scopes
+leave lifespan blank. For each one-based lifespan position, the exporter
+then writes these groups in order.
+
+| Scope | Meaning of `service_uses` | Measures |
+| --- | --- | --- |
+| `mix_order_size` | Services per order | Order count, containers per order and total separate purchases at that size |
+| `mix_separate` | Total services | Fourteen reusable rows and `meets_both` (1 for yes, 0 for no) |
+| `mix_pooled` | Total services | The same fifteen measures assuming immediate transfer between orders |
+| `mix_separate_minus_pooled` | Total services | Separate purchases, cost and emissions minus the corresponding pooled totals |
+
+Keep the size in your grouping key for `mix_order_size`. For the example,
+33 base rows plus 7 summary and single-use rows and 39 rows per lifespan
+give 118 data rows. An order mix uses the grid columns for the second
+file's identity and provenance.
 
 ## Demand coverage rows
 
@@ -95,7 +115,7 @@ with open("comparison-quantities.csv", encoding="utf-8", newline="") as source:
 
 ## Verification, bounds and failures
 
-The original three types accept producer versions 0.4.0 through 0.10.0. Lifespan targets accept 0.8.0 through 0.10.0. Procurement limits accept 0.9.0 and 0.10.0. Demand coverage requires 0.10.0. Complete [report verification](VERIFICATION.md) rejects altered quantities, units, counts, order, hashes or metadata. It establishes internal reproducibility, not source authenticity, empirical truth or who produced the report. The exporter uses verified values and does not fetch data or introduce new factors.
+The exporter supports all seven [verified report kinds and versions](VERIFICATION.md). Complete [report verification](VERIFICATION.md) rejects altered quantities, units, counts, order, hashes or metadata. It establishes internal reproducibility, not source authenticity, empirical truth or who produced the report. The exporter uses verified values and does not fetch data or introduce new factors.
 
 The input report and encoded CSV each have an inclusive 5,000,000-byte cap. Input and case-count limits also apply during reconstruction. Output is computed and checked completely before publication. Valid input can still fail if its CSV exceeds the output cap; no partial file is saved.
 
