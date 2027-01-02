@@ -283,8 +283,38 @@ with tempfile.TemporaryDirectory() as directory:
             assert json.loads(module.stdout.splitlines()[-1]).encode("utf-8") == demand_grid_original
     assert demand_source.read_bytes() == demand_original
     assert demand_grid.read_bytes() == demand_grid_original
+    mix_source = parent / "orders.json"
+    mix_original = (root / "examples/hypothetical-order-mix.json").read_bytes()
+    mix_source.write_bytes(mix_original)
+    mix_path = parent / "mix-report.json"
+    for fmt in ("json", "text"):
+        target = mix_path.with_suffix("." + fmt)
+        args = ["order-mix", str(source), str(mix_source), "--format", fmt]
+        saved = subprocess.run(
+            [command, *args, "--output", str(target)], cwd=parent,
+            env=environment, capture_output=True, check=True, timeout=10,
+        )
+        module = subprocess.run(
+            [sys.executable, "-I", "-m", "circular_economy_lab", *args],
+            cwd=parent, env=environment, capture_output=True, check=True, timeout=10,
+        )
+        assert saved.stdout == saved.stderr == module.stderr == b""
+        assert target.read_bytes() == module.stdout
+        if fmt == "json":
+            mix = json.loads(module.stdout)
+            assert mix["grid"]["total_service_uses"] == 300
+            assert mix["single_use"]["cost"]["exact"] == "45"
+            short, long = mix["cases"]
+            assert short["separate_minus_pooled"]["containers_purchased"] == 2
+            assert long["separate"]["cost"]["exact"] == "55"
+            assert long["pooled"]["cost"]["exact"] == "45"
+            assert not long["separate"]["meets_both"] and long["pooled"]["meets_both"]
+        else:
+            assert b"ORDER MIX" in module.stdout and b"300" in module.stdout
+            assert json.loads(module.stdout.splitlines()[-1]).encode("utf-8") == mix_original
+    assert source.read_bytes() == original and mix_source.read_bytes() == mix_original
     current_reports = [report_path, parent / "wash-report.json", parent / "demand-report.json",
-                       lifespan_path, limits_path, coverage_path]
+                       lifespan_path, limits_path, coverage_path, mix_path]
     for source in current_reports:
         original_report = source.read_bytes()
         for format_name in ("json", "text"):
@@ -322,6 +352,8 @@ with tempfile.TemporaryDirectory() as directory:
         altered = json.loads(original_report)
         if source == coverage_path:
             altered["coverage"][0]["both"]["matching_share"]["decimal"] = "1.000000"
+        elif source == mix_path:
+            altered["cases"][0]["pooled"]["cost"]["decimal"] = "999.000000"
         elif source == limits_path:
             altered["limits"][0]["cost"]["ceiling"]["decimal"] = "999.000000"
         else:
@@ -338,7 +370,7 @@ with tempfile.TemporaryDirectory() as directory:
         assert rejected.stdout == b""
         assert b"Traceback" not in rejected.stderr
         assert not (parent / "must-not-exist.json").exists()
-        if source in (lifespan_path, limits_path, coverage_path):
+        if source in (lifespan_path, limits_path, coverage_path, mix_path):
             continue  # These reports did not exist in 0.4.0.
         # These synthesized cases check label normalization. The pinned real
         # 0.4.0 reports are verified below to protect historical compatibility.
@@ -384,11 +416,12 @@ with tempfile.TemporaryDirectory() as directory:
             "comparison": "compare", "wash_sensitivity": "wash-sensitivity",
             "demand_sensitivity": "demand-sensitivity",
             "demand_coverage": "demand-coverage",
+            "order_mix": "order-mix",
             "lifespan_targets": "lifespan-targets",
             "procurement_limits": "procurement-limits",
         }[report_type]
         input_names = ["inputs/base.json"]
-        if report_type in ("wash_sensitivity", "demand_sensitivity", "demand_coverage"):
+        if report_type in ("wash_sensitivity", "demand_sensitivity", "demand_coverage", "order_mix"):
             input_names.append("inputs/grid.json")
         replay_command = ["circular-economy-lab", operation, *input_names, "--output", "replayed-report.json"]
         target = parent / f"bundle-{index}.zip"
@@ -503,6 +536,14 @@ with tempfile.TemporaryDirectory() as directory:
             assert [r["service_uses"] for r in rows if r["scope"] == "demand_reversal"] == [
                 "4", "4", "4", "5", "5", "5"
             ]
+        elif kind == "order_mix":
+            # Counts, baseline, then per life two sizes, two plans and their difference.
+            expected_rows += 2 + 5 + 2 * (2 * 3 + 2 * 15 + 3)
+            assert [r["value_exact"] for r in rows if r["scope"] == "mix_separate_minus_pooled"
+                    and r["metric"] == "cost"] == ["exact:20", "exact:10"]
+            assert [r["value_exact"] for r in rows if r["metric"] == "meets_both"] == [
+                "exact:0", "exact:0", "exact:0", "exact:1"
+            ]
         elif "cases" in data:
             expected_rows += len(data["cases"]) * (20 if kind == "wash_sensitivity" else 19)
         assert len(rows) == expected_rows
@@ -542,7 +583,7 @@ with tempfile.TemporaryDirectory() as directory:
     print(json.dumps({"historical_bundle_sha256": historical_bundle_sha256}, sort_keys=True))
     print(json.dumps({"historical_csv_sha256": historical_csv_sha256}, sort_keys=True))
 print(
-    "Installed CLI passed for all six calculation reports. "
+    "Installed CLI passed for all seven calculation reports. "
     "Checked JSON and text, verification, replay, CSV export, file preservation "
     "and historical 0.4.0 compatibility for the original three reports."
 )

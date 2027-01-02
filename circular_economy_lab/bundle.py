@@ -20,6 +20,7 @@ _COMMANDS = {
     "wash_sensitivity": "wash-sensitivity",
     "demand_sensitivity": "demand-sensitivity",
     "demand_coverage": "demand-coverage",
+    "order_mix": "order-mix",
 }
 _REPLAY_NOTE = (
     "Replay uses the currently installed version; semantically equivalent "

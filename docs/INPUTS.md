@@ -54,3 +54,7 @@ The `wash-sensitivity` command accepts this base input plus a separate bounded g
 `demand-sensitivity BASE GRID` accepts a separate ordered list of independent service counts and demand provenance. It evaluates each count against every base lifespan with a same-demand single-use comparator. The base schema and calculation stay unchanged. See [the demand bounds, examples and recovery contract](DEMAND_SENSITIVITY.md).
 
 `demand-coverage BASE GRID` uses the same two inputs. It counts all whole service totals within the grid's inclusive bounds. Only the extremes set the interval. See [demand coverage](DEMAND_COVERAGE.md) for the two-file example and treatment of missing boundaries.
+
+## Repeated orders
+
+`order-mix BASE MIX` combines order sizes and repeat counts into one total. The [order mix schema and example](ORDER_MIX.md#set-the-order-counts) explain the separate file, validation limits and provenance. The command compares fresh purchases for each order with sequential use across orders.

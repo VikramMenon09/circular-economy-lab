@@ -39,7 +39,13 @@ def _single_use(result: dict):
 
 def _reusable(result: dict):
     yield _count("reusable.containers_purchased", result["containers_purchased"], "containers")
-    yield _count("reusable.unused_service_capacity", result["unused_service_capacity"], "service uses")
+    capacity = result["unused_service_capacity"]
+    # Across many separate orders unused capacity can exceed the integer
+    # token limit. Order-mix reports preserve it as an exact quantity.
+    if isinstance(capacity, dict):
+        yield _quantity("reusable.unused_service_capacity", capacity)
+    else:
+        yield _count("reusable.unused_service_capacity", capacity, "service uses")
     for name in _TOTALS:
         yield _quantity(f"reusable.{name}", result[name])
     for name in _COMPONENTS:
@@ -81,6 +87,11 @@ def _procurement_case(case: dict, supplied: dict, *, summary: bool = False):
             yield _quantity(f"{name}.headroom", metric["headroom"])
         yield _count(f"{name}.meets_target", int(metric["meets_target"]), "indicator")
     yield _count("meets_both", int(case["meets_both"]), "indicator")
+
+
+def _mix_plan(plan: dict):
+    yield from _reusable(plan)
+    yield _count("meets_both", int(plan["meets_both"]), "indicator")
 
 
 def _coverage_case(case: dict):
@@ -134,7 +145,31 @@ def export_report_csv(raw: bytes) -> bytes:
             "base_reusable", index, base["service_uses"], result["lifespan_service_uses"],
             _reusable(result),
         )
-    if report_type == "demand_coverage":
+    if report_type == "order_mix":
+        grid = report["grid"]
+        demand = grid["total_service_uses"]
+        emit("order_mix", 0, demand, "", [
+            _count("total_orders", grid["total_orders"], "orders"),
+            _count("total_service_uses", demand, "service uses"),
+        ])
+        emit("mix_single_use", 0, demand, "", _single_use(report["single_use"]))
+        for index, case in enumerate(report["cases"], 1):
+            life = case["lifespan_service_uses"]
+            for row in case["purchase_counts"]:
+                emit("mix_order_size", index, row["service_uses"], life, [
+                    _count("orders", row["orders"], "orders"),
+                    _count("containers_per_order", row["containers_per_order"], "containers/order"),
+                    _count("containers_purchased", row["containers_purchased"], "containers"),
+                ])
+            for plan in ("separate", "pooled"):
+                emit("mix_" + plan, index, demand, life, _mix_plan(case[plan]))
+            difference = case["separate_minus_pooled"]
+            emit("mix_separate_minus_pooled", index, demand, life, [
+                _count("containers_purchased", difference["containers_purchased"], "containers"),
+                _quantity("cost", difference["cost"]),
+                _quantity("emissions", difference["emissions"]),
+            ])
+    elif report_type == "demand_coverage":
         grid = report["grid"]
         emit("demand_range", 0, "", "", [
             _count("lower_service_uses", grid["lower_service_uses"], "service uses"),

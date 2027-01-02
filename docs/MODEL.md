@@ -1,6 +1,6 @@
 # Model, units and interpretation
 
-Versions 0.1.0 through 0.10.0 use the same calculation: compare one single-use option with one reusable option over **N equivalent service uses**. Version 0.2.0 adds a plain-text report. Version 0.3.0 adds a [bounded washing-factor grid](WASH_SENSITIVITY.md), evaluating the same equations with explicitly replaced wash factors. Version 0.4.0 adds [independent demand cases](DEMAND_SENSITIVITY.md), replacing N while preserving all factors and recomputing the single-use baseline at each N. Both commands retain the original base case and separate override provenance. Version 0.5.0 adds [offline report verification](VERIFICATION.md) using these unchanged calculations. Version 0.6.0 packages verified reports and their original inputs in [reproduction bundles](BUNDLES.md), without changing those equations. Version 0.7.0 exports [verified numeric CSV companions](CSV_EXPORT.md) using the same quantities. Version 0.8.0 [solves for minimum reusable lifespan](LIFESPAN_TARGETS.md) at fixed demand using the same whole-container calculations. Version 0.9.0 [solves for per-container procurement limits](PROCUREMENT_LIMITS.md) at each supplied lifespan, with the same washing convention. Version 0.10.0 [counts matching order sizes](DEMAND_COVERAGE.md) over the interval between the grid extremes. A service must provide the same function, including any relevant capacity and hygiene requirements. Declaring a common label does not establish equivalence: the analyst must justify it.
+Versions 0.1.0 through 0.11.0 compare one single-use option with one reusable option over **N equivalent service uses**. Version 0.2.0 adds a plain-text report. Version 0.3.0 adds a [bounded washing-factor grid](WASH_SENSITIVITY.md), evaluating the same equations with explicitly replaced wash factors. Version 0.4.0 adds [independent demand cases](DEMAND_SENSITIVITY.md), replacing N while preserving all factors and recomputing the single-use baseline at each N. Both commands retain the original base case and separate override provenance. Version 0.5.0 adds [offline report verification](VERIFICATION.md) using these unchanged calculations. Version 0.6.0 packages verified reports and their original inputs in [reproduction bundles](BUNDLES.md), without changing those equations. Version 0.7.0 exports [verified numeric CSV companions](CSV_EXPORT.md) using the same quantities. Version 0.8.0 [solves for minimum reusable lifespan](LIFESPAN_TARGETS.md) at fixed demand using the same whole-container calculations. Version 0.9.0 [solves for per-container procurement limits](PROCUREMENT_LIMITS.md) at each supplied lifespan, with the same washing convention. Version 0.10.0 [counts matching order sizes](DEMAND_COVERAGE.md) over the interval between the grid extremes. Version 0.11.0 [compares separate purchases with pooled use](ORDER_MIX.md) across a fixed number of orders. A service must provide the same function, including any relevant capacity and hygiene requirements. Declaring a common label does not establish equivalence: the analyst must justify it.
 
 ## Inputs and equations
 
@@ -15,7 +15,9 @@ Versions 0.1.0 through 0.10.0 use the same calculation: compare one single-use o
 | w꜀ | reusable `wash_cost_per_use` | supplied currency/service use |
 | w₉ | reusable `wash_kg_co2e_per_use` | kg CO₂e/service use |
 
-For every declared L, calculate whole containers purchased as `K = ceil(N / L)`, implemented with integers as `(N + L - 1) // L`.
+For a single order or an ideal sequential pool at each L, calculate whole containers purchased as `K = ceil(N / L)`, implemented with integers as `(N + L - 1) // L`.
+
+For separate orders, buy whole containers for each order. With `r` orders of size `n` in each row, `K = sum(r × ceil(n / L))` and `N = sum(r × n)`. Both rules use this same total `N` in the following equations.
 
 - Single-use cost: `Cₛ = N × cₛ`.
 - Single-use modeled emissions: `Gₛ = N × gₛ`.
@@ -29,7 +31,7 @@ N and L must be positive integers. Zero factors are allowed. For seven services 
 
 ## Sequential-use and washing conventions
 
-The purchasing formula assumes a container can complete its life before another is needed. It gives minimum purchases under ideal full reuse. It does not calculate a peak operating fleet, simultaneous demand, cleaning turnaround, breakage, non-return, or safety stock. L is a scenario assumption, not a forecast of realized returns.
+Each purchase calculation assumes sequential services. Separate orders end any remaining use of their containers when the order ends. Pooling carries that capacity to the next order. It gives minimum purchases under ideal full reuse. It does not calculate a peak operating fleet, simultaneous demand, cleaning turnaround, breakage, non-return, or safety stock. L is a scenario assumption, not a forecast of realized returns.
 
 There is exactly one wash charge per reusable service, including the final service. This is a declared accounting convention, not a claim about every operating system. If your factors describe a different washing process or averaged wash frequency, document that in the boundary and derive comparable per-service factors before using them. The tool does not infer those factors or add an unobserved return process.
 
